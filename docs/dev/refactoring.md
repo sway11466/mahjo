@@ -22,15 +22,6 @@
 - 対応：自動で実装。
 - 該当：`src/ui/main/MainScreen.tsx`、`src/session/view-state.ts` の `sceneOf`・`selectedMistakeKind`・`buildViewState`、`src/session/quiz-session.ts` の `answerCurrent`。
 
-### 立ち絵の画面の使われていない口と CSS を消す
-
-- ゴール：立ち絵の画面の土台が、実際に変わるところ（`mode` と `back`）だけを持つ。
-- 背景：`CharacterScreenFrame` の `panelClassName` を渡す呼び出し元が無く、`align` は 2 か所とも `center`。設定画面を `end` 寄せにしていた名残で、読む人が「どこかで end を使っている」と誤解する。`align` が無くなると `.cscreen__figure--end` も使われなくなる。`ScoreTable.css` の `.score-table__legend` もどこからも使われていない（動的に組むクラス名も確かめた）。
-- 直し方：`align` と `panelClassName` の props を消し、`.cscreen__figure--center` の指定は `.cscreen__figure` 本体へ移し、`--end` を消す。呼び出し元 2 か所から `align="center"` を外す。props と関数のコメントも直す。`.score-table__legend` をコメントごと消す。見た目は変わらない。
-- 対象外：`cscreen--${mode}`（grow と scroll の両方が使われている）。
-- 対応：自動で実装。
-- 該当：`src/ui/character/CharacterScreenFrame.tsx`・`.css`、`src/ui/settings/SettingsLayout.tsx`、`src/ui/start/StartScreen.tsx`、`src/ui/main/score-table/ScoreTable.css`。
-
 ## 判断
 
 挙げたが、やらないと決めたもの。前提が変わったときだけ見直す。
