@@ -46,10 +46,15 @@ export function beginQuiz(session: QuizSession): QuizSession {
   return { ...session, status: 'playing' };
 }
 
+/** 現在の局が回答済みか（回答の記録が現在の局まで届いている）。進行・提示・ui の判定で共有する。 */
+export function isAnswered(session: QuizSession): boolean {
+  return session.answers.length > session.index;
+}
+
 /** 現在の局に回答。正誤は選択肢の correct から判定し、記録と正解数を更新（やり直しなし）。 */
 export function answerCurrent(session: QuizSession, selectedIndex: number): QuizSession {
   if (session.status !== 'playing') return session;
-  if (session.answers.length > session.index) return session; // この局は回答済み（防御）
+  if (isAnswered(session)) return session; // この局は回答済み（防御）
   const choice = session.question.choices[selectedIndex];
   if (!choice) throw new RangeError(`invalid choice index: ${selectedIndex}`);
   const answer: SessionAnswer = { selectedIndex, correct: choice.correct };

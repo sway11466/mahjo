@@ -13,15 +13,6 @@
 
 ## 候補
 
-### 回答済みの判定と選択の表示を session から受け取る
-
-- ゴール：4 択の選択の表示と回答済みの判定の出どころが 1 つになり、表示と進行がずれない。
-- 背景：`buildViewState` が `selectedIndex` と `revealed` を返しているのに、`MainScreen` が同じものを計算し直して `ChoicePanel` に渡している。回答済みの判定 `session.answers.length > session.index` も `quiz-session.ts`、`view-state.ts` に 3 か所、`MainScreen.tsx` にある。保留中の扱いなどを直すと、片方が古いまま残る。
-- 直し方：`ChoicePanel` に `vs.selectedIndex` と `vs.revealed` を渡す。`quiz-session.ts` に `isAnswered(session)` を置き、5 か所から呼ぶ。`MainScreen` の `answered` はローカル変数として残し、中身を `isAnswered` にする。
-- 対象外：`MainScreen` の `buildHintSteps`・`buildExplainSteps` の呼び出し（全段の数や操作に使っていて、開いた段だけの `vs.hintSteps` とは目的が別）。保留中もヒントをロックする `hintsRemain`（ui 側の判断）。
-- 対応：自動で実装。
-- 該当：`src/ui/main/MainScreen.tsx`、`src/session/view-state.ts` の `sceneOf`・`selectedMistakeKind`・`buildViewState`、`src/session/quiz-session.ts` の `answerCurrent`。
-
 ## 判断
 
 挙げたが、やらないと決めたもの。前提が変わったときだけ見直す。
