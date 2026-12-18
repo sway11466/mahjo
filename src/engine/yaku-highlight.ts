@@ -68,7 +68,7 @@ export function yakuHighlights(
     case 'toitoi':
       return tilesOf(triplets.flatMap((m) => m.tiles));
     case 'sanankou':
-      return meldTargets(concealedTriplets(triplets, hand, win, d.wait));
+      return meldTargets(concealedTriplets(triplets, hand, win));
     case 'suuankou':
     case 'suuankou-tanki':
       return tilesOf(triplets.flatMap((m) => m.tiles));

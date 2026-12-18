@@ -13,24 +13,6 @@
 
 ## 候補
 
-### 門前の判定と手牌全体の範囲を 1 か所にする
-
-- ゴール：門前の定義と手牌全体の範囲が 1 か所になり、役・符・点数がずれない。
-- 背景：門前の判定 `hand.calledMelds.every((m) => !m.open)`（暗槓は門前を崩さない）が `score.ts` に 2 か所、`fu.ts`、`yaku.ts` にある。役（門前ツモ・門前限定役）、符（門前ロン・喰い平和の繰り上げ）、翻（喰い下がり）がそろっていないと点数が壊れる。手牌全体（伏せた牌・上がり牌・副露）の列挙も、`score.ts` の `allHandTiles` と `fu.ts` の `handTileTargets` にある。
-- 直し方：engine に `isMenzen(hand)` と `allHandTiles(hand)` を置き、上の 6 か所から呼ぶ。
-- 対象外：`parse.ts` の分解の入力（副露を含まない別の範囲）、`generate.ts` の構築計画の `melds.some(m => m.open)`（型が別）、`yaku.ts` の `allTilesOf`（分解の単位）。テストの中の同じ式。
-- 対応：自動で実装。
-- 該当：`src/engine/score.ts` の `summarize`・`evaluate`・`allHandTiles`、`fu.ts` の `computeFu`・`handTileTargets`、`yaku.ts` の `detectYaku`。
-
-### ロンで完成した刻子を明刻とみなす決まりを 1 か所にする
-
-- ゴール：三暗刻・四暗刻の判定と、暗刻の符で、同じ刻子の扱いがずれない。
-- 背景：「ロンで完成した刻子は明刻」の決まりが、`yaku.ts` の `concealedTriplets`（条件に `wait === 'shanpon'` がある）と `fu.ts` の `isOpenTriplet`（待ちを見ない）にある。刻子が上がり牌で完成すると `parse.ts` が常にシャンポンにするので今は同じ結果だが、片方だけ直すと役と符がずれる。
-- 直し方：判定を 1 つの関数にし、両方から呼ぶ。
-- 対象外：なし。
-- 対応：自動で実装。
-- 該当：`src/engine/yaku.ts` の `concealedTriplets`、`fu.ts` の `isOpenTriplet`。
-
 ### 回答済みの判定と選択の表示を session から受け取る
 
 - ゴール：4 択の選択の表示と回答済みの判定の出どころが 1 つになり、表示と進行がずれない。

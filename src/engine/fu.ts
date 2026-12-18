@@ -12,6 +12,7 @@ import type {
   HintKey,
 } from '../types/index.ts';
 import { isYaochu } from './tiles.ts';
+import { isMenzen, allHandTiles, isCompletedByRon } from './hand.ts';
 
 /**
  * 符計算（fu）。採用した1解釈（Decomposition）＋手＋場＋和了状況から符を求める。
@@ -32,7 +33,7 @@ export function computeFu(
   win: WinContext,
   yaku: YakuId[],
 ): FuResult {
-  const menzen = hand.calledMelds.every((m) => !m.open);
+  const menzen = isMenzen(hand);
 
   // 七対子は25符固定（切り上げもしない）。解説では手牌全体を光らせる（7対子＝手全体）
   if (d.specialForm === 'chiitoitsu') {
@@ -118,11 +119,11 @@ function meldFu(m: Meld, winningTileId: number, win: WinContext): number {
   return yao ? (open ? 4 : 8) : open ? 2 : 4;
 }
 
-/** 明刻/明槓か。副露は明。暗槓(open=false)は暗。ロンで完成した刻子は明刻扱い。 */
+/** 明刻/明槓か。副露は明。暗槓(open=false)は暗。ロンで完成した刻子は明刻扱い（決まりの出所は isCompletedByRon）。 */
 function isOpenTriplet(m: Meld, winningTileId: number, win: WinContext): boolean {
   if (m.open) return true;
   if (m.type === 'kantsu') return false; // 暗槓（明槓は open=true で上で拾う）
-  return win.win === 'ron' && m.tiles.some((t) => t.id === winningTileId);
+  return isCompletedByRon(m, winningTileId, win);
 }
 
 /** 雀頭の符：三元牌＋2、場風＋2、自風＋2（連風牌は 2＋2＝4） */
@@ -152,7 +153,7 @@ function tileTargets(m: Meld): HighlightTarget[] {
 
 /** 手牌全体の牌ターゲット（副底・七対子の解説で手全体を光らせる）。 */
 function handTileTargets(hand: Hand): HighlightTarget[] {
-  return [...hand.concealed, hand.winningTile, ...hand.calledMelds.flatMap((m) => m.tiles)].map((t) => ({
+  return allHandTiles(hand).map((t) => ({
     kind: 'tile',
     tileId: t.id,
   }));
