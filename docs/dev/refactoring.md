@@ -19,7 +19,7 @@
 - 背景：門前の判定 `hand.calledMelds.every((m) => !m.open)`（暗槓は門前を崩さない）が `score.ts` に 2 か所、`fu.ts`、`yaku.ts` にある。役（門前ツモ・門前限定役）、符（門前ロン・喰い平和の繰り上げ）、翻（喰い下がり）がそろっていないと点数が壊れる。手牌全体（伏せた牌・上がり牌・副露）の列挙も、`score.ts` の `allHandTiles` と `fu.ts` の `handTileTargets` にある。
 - 直し方：engine に `isMenzen(hand)` と `allHandTiles(hand)` を置き、上の 6 か所から呼ぶ。
 - 対象外：`parse.ts` の分解の入力（副露を含まない別の範囲）、`generate.ts` の構築計画の `melds.some(m => m.open)`（型が別）、`yaku.ts` の `allTilesOf`（分解の単位）。テストの中の同じ式。
-- 対応：未定。
+- 対応：自動で実装。
 - 該当：`src/engine/score.ts` の `summarize`・`evaluate`・`allHandTiles`、`fu.ts` の `computeFu`・`handTileTargets`、`yaku.ts` の `detectYaku`。
 
 ### ロンで完成した刻子を明刻とみなす決まりを 1 か所にする
@@ -28,7 +28,7 @@
 - 背景：「ロンで完成した刻子は明刻」の決まりが、`yaku.ts` の `concealedTriplets`（条件に `wait === 'shanpon'` がある）と `fu.ts` の `isOpenTriplet`（待ちを見ない）にある。刻子が上がり牌で完成すると `parse.ts` が常にシャンポンにするので今は同じ結果だが、片方だけ直すと役と符がずれる。
 - 直し方：判定を 1 つの関数にし、両方から呼ぶ。
 - 対象外：なし。
-- 対応：未定。
+- 対応：自動で実装。
 - 該当：`src/engine/yaku.ts` の `concealedTriplets`、`fu.ts` の `isOpenTriplet`。
 
 ### 回答済みの判定と選択の表示を session から受け取る
@@ -37,7 +37,7 @@
 - 背景：`buildViewState` が `selectedIndex` と `revealed` を返しているのに、`MainScreen` が同じものを計算し直して `ChoicePanel` に渡している。回答済みの判定 `session.answers.length > session.index` も `quiz-session.ts`、`view-state.ts` に 3 か所、`MainScreen.tsx` にある。保留中の扱いなどを直すと、片方が古いまま残る。
 - 直し方：`ChoicePanel` に `vs.selectedIndex` と `vs.revealed` を渡す。`quiz-session.ts` に `isAnswered(session)` を置き、5 か所から呼ぶ。`MainScreen` の `answered` はローカル変数として残し、中身を `isAnswered` にする。
 - 対象外：`MainScreen` の `buildHintSteps`・`buildExplainSteps` の呼び出し（全段の数や操作に使っていて、開いた段だけの `vs.hintSteps` とは目的が別）。保留中もヒントをロックする `hintsRemain`（ui 側の判断）。
-- 対応：未定。
+- 対応：自動で実装。
 - 該当：`src/ui/main/MainScreen.tsx`、`src/session/view-state.ts` の `sceneOf`・`selectedMistakeKind`・`buildViewState`、`src/session/quiz-session.ts` の `answerCurrent`。
 
 ### 役牌のハイライトの刻子の取り出しを 1 つにする
@@ -46,7 +46,7 @@
 - 背景：`yaku-highlight.ts` の `dragonMeldTiles` と `honorMeldTiles` は本体が同じで、引数の型だけが違う（`honorMeldTiles` は `string` で型の守りも弱い）。三元牌と風牌で、役牌のハイライトの範囲がずれうる。
 - 直し方：`honorMeldTiles(triplets, honor: Honor)` 1 つにし、白・發・中・場風・自風の 5 か所から呼ぶ。
 - 対象外：`yaku.ts` の三色同順と三色同刻（別の役で、互いの結果がそろう必要がない）。小三元・大三元・四喜系の絞り込み（種類による別の判断）。
-- 対応：未定。
+- 対応：自動で実装。
 - 該当：`src/engine/yaku-highlight.ts` の `dragonMeldTiles`・`honorMeldTiles` と呼び出し元。
 
 ### 赤ドラの上限を定数にする
@@ -55,7 +55,7 @@
 - 背景：上限 12 が `generate.ts` の `redCopyPlan`、`storage/validate.ts`、`RuleSettingsScreen.tsx`（選択肢の数 `length: 13`）に直書きされ、コメントで「同じ」と言い合っている。片方だけ変えると、画面で選べるのに保存時に既定値へ戻されるといった壊れ方をする。
 - 直し方：`src/types/settings.ts` に `AKA_DORA_MAX = 12` を置き（`src/types/miss.ts` の `MISS_HISTORY_CAP` が前例）、3 か所から参照する。画面は `length: AKA_DORA_MAX + 1`。値は変えない。engine の牌の枚数から導く形にはしない（types が engine に依存する）。
 - 対象外：`mistakes.ts` の `12`（誤答候補の数で無関係）。
-- 対応：未定。
+- 対応：自動で実装。
 - 該当：`src/engine/generate.ts` の `redCopyPlan`、`src/storage/validate.ts` の `validateRuleSettings`、`src/ui/settings/RuleSettingsScreen.tsx` の `AKA_DORA_OPTIONS`。
 
 ### 立ち絵の画面の使われていない口と CSS を消す
@@ -64,7 +64,7 @@
 - 背景：`CharacterScreenFrame` の `panelClassName` を渡す呼び出し元が無く、`align` は 2 か所とも `center`。設定画面を `end` 寄せにしていた名残で、読む人が「どこかで end を使っている」と誤解する。`align` が無くなると `.cscreen__figure--end` も使われなくなる。`ScoreTable.css` の `.score-table__legend` もどこからも使われていない（動的に組むクラス名も確かめた）。
 - 直し方：`align` と `panelClassName` の props を消し、`.cscreen__figure--center` の指定は `.cscreen__figure` 本体へ移し、`--end` を消す。呼び出し元 2 か所から `align="center"` を外す。props と関数のコメントも直す。`.score-table__legend` をコメントごと消す。見た目は変わらない。
 - 対象外：`cscreen--${mode}`（grow と scroll の両方が使われている）。
-- 対応：未定。
+- 対応：自動で実装。
 - 該当：`src/ui/character/CharacterScreenFrame.tsx`・`.css`、`src/ui/settings/SettingsLayout.tsx`、`src/ui/start/StartScreen.tsx`、`src/ui/main/score-table/ScoreTable.css`。
 
 ## 判断
