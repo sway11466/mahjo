@@ -180,6 +180,9 @@ describe('score — 点数・配分・満貫境界（scorePoints）', () => {
     ['3翻60符 子ロン（切り上げ無）', 3, 60, false, 'ron', {}, 7700, 'normal'],
     ['3翻60符 親ロン（切り上げ無）', 3, 60, true, 'ron', {}, 11600, 'normal'],
     ['3翻60符 切り上げ満貫オン', 3, 60, false, 'ron', { kiriageMangan: true }, 8000, 'mangan'],
+    // 切り上げ満貫オンの親（scoring-rules §3.1 満貫の親列＝12000、§3.2-5 で 4翻30符・3翻60符も満貫扱い）
+    ['4翻30符 親ロン 切り上げ満貫オン', 4, 30, true, 'ron', { kiriageMangan: true }, 12000, 'mangan'],
+    ['3翻60符 親ロン 切り上げ満貫オン', 3, 60, true, 'ron', { kiriageMangan: true }, 12000, 'mangan'],
     ['5翻は満貫', 5, 30, false, 'ron', {}, 8000, 'mangan'],
     ['6翻は跳満', 6, 30, false, 'ron', {}, 12000, 'haneman'],
     ['7翻は跳満（区分の上端）', 7, 30, false, 'ron', {}, 12000, 'haneman'],
@@ -285,6 +288,27 @@ describe('score — 役満', () => {
     expect(res.items.some((i) => i.category === 'dora')).toBe(false); // 役満はドラを点に乗せない
   });
 
+  it('四暗刻の形のロン（双碰待ち）は役満にならず、対々和＋三暗刻＝4翻50符 満貫8000', () => {
+    const t = mk();
+    // 111m 222p 333s 99m 55p、9m ロン（子・ドラなし）。ロンで完成した 999m は明刻＝暗刻は3つ（scoring-rules §1.1 三暗刻／§1.2 四暗刻）。
+    // 翻：対々和2＋三暗刻2＝4翻。
+    // 符：副底20＋門前ロン10＋111m 么九暗刻8＋222p 中張暗刻4＋333s 中張暗刻4＋999m 么九明刻4＋双碰0＋雀頭0＝50符（§2）。
+    // 点：基本点 50×2^6=3200 ≥ 2000 → 満貫、子ロン 8000（§3.1・§3.2-5）。
+    const h = hand(
+      [t.m(1), t.m(1), t.m(1), t.p(2), t.p(2), t.p(2), t.s(3), t.s(3), t.s(3), t.m(9), t.m(9), t.p(5), t.p(5)],
+      t.m(9),
+    );
+    const res = score(h, tbl(), ctx({ win: 'ron', seatWind: 'south' }), rules());
+    expect(res.yakuman).toBe(false);
+    expect(res.items.filter((i) => i.category === 'yaku').map((i) => i.label).sort()).toEqual(
+      ['三暗刻（サンアンコー）', '対々和（トイトイ）'].sort(),
+    );
+    expect(res.totalHan).toBe(4);
+    expect(res.totalFu).toBe(50);
+    expect(res.rank).toBe('mangan');
+    expect(res.payments.total).toBe(8000);
+  });
+
   it('ダブル役満トグル：四暗刻単騎はオフ32000・オン64000', () => {
     const t = mk();
     const h = hand(
@@ -331,6 +355,21 @@ describe('score — 役満', () => {
         [t.z('east'), t.z('east'), t.z('east'), t.z('south'), t.z('south'), t.z('south'), t.z('west'), t.z('west'), t.z('west'), t.m(5)],
         t.m(5),
         [{ type: 'kotsu', tiles: [t.z('north'), t.z('north'), t.z('north')], open: true }],
+      );
+    };
+    expect(score(make(), tbl(), ctx({ win: 'ron' }), rules({ doubleYakuman: false })).payments.total).toBe(32000);
+    expect(score(make(), tbl(), ctx({ win: 'ron' }), rules({ doubleYakuman: true })).payments.total).toBe(64000);
+  });
+
+  it('ダブル役満トグル：大三元＋字一色（役満の複合）はオフ32000・オン64000', () => {
+    // 白をポン（副露）にして四暗刻・四暗刻単騎と複合させない＝大三元＋字一色の2つだけ。
+    // 風の刻子は西だけ＝小四喜・大四喜も付かない。オフは単一役満どまり、オンは各役満を加算（scoring-rules §1.2 複合の扱い）。
+    const make = () => {
+      const t = mk();
+      return hand(
+        [t.z('hatsu'), t.z('hatsu'), t.z('hatsu'), t.z('chun'), t.z('chun'), t.z('chun'), t.z('west'), t.z('west'), t.z('west'), t.z('north')],
+        t.z('north'),
+        [{ type: 'kotsu', tiles: [t.z('haku'), t.z('haku'), t.z('haku')], open: true }],
       );
     };
     expect(score(make(), tbl(), ctx({ win: 'ron' }), rules({ doubleYakuman: false })).payments.total).toBe(32000);

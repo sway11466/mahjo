@@ -123,6 +123,12 @@ describe('mistakes — 点数あて', () => {
     expect(q.choices.some((c) => c.mistakeKind === 'dora-miss')).toBe(true);
   });
 
+  it('dora-miss の誤答は、ドラを数えなかった場合の翻・符・点（4翻30符ドラ2 → 2翻 30符 2000点）', () => {
+    // ドラ2を除くと 2翻30符。子ロン＝基本点 30×2^4=480、×4=1920 → 100点切り上げで 2000（scoring-rules §3）
+    const q = buildScoreQuiz(summary({ points: 7700, han: 4, fu: 30, doraHan: 2, isDealer: false }), mulberry32(4), rules());
+    expect(q.choices.find((c) => c.mistakeKind === 'dora-miss')?.value).toBe('2翻 30符 2000点');
+  });
+
   it('同じ入力・seed なら同じ問題（決定的）', () => {
     const s = summary({ points: 5200, han: 3, fu: 40 });
     expect(buildScoreQuiz(s, mulberry32(9), rules())).toEqual(buildScoreQuiz(s, mulberry32(9), rules()));

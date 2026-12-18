@@ -1,8 +1,9 @@
 import { createElement, StrictMode, type ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react';
-import type { Progress } from '../types/index.ts';
+import type { Progress, RuleSettings, AppSettings, MissRecord } from '../types/index.ts';
 import { createStorage } from '../storage/index.ts';
 import { usePersistence } from './usePersistence.ts';
+import { mk, hand, ctx, tbl } from '../engine/__tests__/hands.ts';
 
 // usePersistence は既定 backend（globalThis.localStorage＝jsdom）を使う。各テスト前に消す。
 beforeEach(() => localStorage.clear());
@@ -48,5 +49,58 @@ describe('usePersistence: 進捗（feature-7）', () => {
     act(() => result.current.setProgressForCharacter('rin', rin));
     expect(result.current.progressByCharacter).toEqual({ mao, rin });
     expect(createStorage().loadProgress()).toEqual({ mao, rin });
+  });
+});
+
+describe('usePersistence: 設定・間違い履歴の復元', () => {
+  // 再マウント（リロード相当）で、保存した値が load 経路から戻ること。いずれも既定値と異なる値で確かめる。
+  it('再マウントで保存済みのルール設定（setRules）が復元される', () => {
+    const first = renderHook(() => usePersistence());
+    const next: RuleSettings = {
+      ...first.result.current.rules,
+      kuitan: false,
+      akaDoraCount: 3,
+      kiriageMangan: true,
+      doubleYakuman: true,
+    };
+    act(() => first.result.current.setRules(next));
+    first.unmount();
+    const { result } = renderHook(() => usePersistence());
+    expect(result.current.rules).toEqual(next);
+  });
+
+  it('再マウントで保存済みのアプリ設定（setAppSettings）が復元される', () => {
+    const first = renderHook(() => usePersistence());
+    const next: AppSettings = {
+      ...first.result.current.appSettings,
+      selectedCharacterId: 'rin',
+      playerName: 'てすと',
+      se: false,
+      randomTileOrder: true,
+    };
+    act(() => first.result.current.setAppSettings(next));
+    first.unmount();
+    const { result } = renderHook(() => usePersistence());
+    expect(result.current.appSettings).toEqual(next);
+  });
+
+  it('再マウントで保存済みの間違い履歴（recordMissForCharacter）が復元される', () => {
+    const t = mk();
+    const record: MissRecord = {
+      at: '2026-01-02T03:04:05.000Z',
+      hand: hand(
+        [t.m(1), t.m(2), t.m(3), t.m(4), t.m(5), t.m(6), t.p(7), t.p(8), t.p(9), t.s(2), t.s(3), t.s(5), t.s(5)],
+        t.s(4),
+      ),
+      table: tbl(),
+      winContext: ctx(),
+      selectedValue: '2翻',
+      correctValue: '1翻',
+    };
+    const first = renderHook(() => usePersistence());
+    act(() => first.result.current.recordMissForCharacter('mao', 'yaku', record));
+    first.unmount();
+    const { result } = renderHook(() => usePersistence());
+    expect(result.current.missHistory).toEqual({ mao: { yaku: [record] } });
   });
 });

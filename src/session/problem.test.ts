@@ -2,7 +2,7 @@ import type { Progress, RuleSettings } from '../types/index.ts';
 import { mulberry32 } from '../engine/rng.ts';
 import { buildProblem, startQuiz, nextProblem } from './problem.ts';
 import { seedIds } from '../engine/generate.ts';
-import { SESSION_LENGTH, beginQuiz, answerCurrent } from './quiz-session.ts';
+import { SESSION_LENGTH, beginQuiz, answerCurrent, roundWindOf } from './quiz-session.ts';
 
 const progress: Progress = { correctTotal: 0, correctByMode: {} };
 const rules: RuleSettings = {
@@ -29,6 +29,35 @@ describe('buildProblem', () => {
     const a = buildProblem('yaku', 'east', progress, mulberry32(7), rules);
     const b = buildProblem('yaku', 'east', progress, mulberry32(7), rules);
     expect(b).toEqual(a);
+  });
+});
+
+describe('buildProblem — 点数モード', () => {
+  // 1セッション分（8問）を複数の種で作る。場風は局に合わせる（東1〜南4）。
+  const SEEDS = [1, 7, 42, 2026];
+  const eight = (seed: number) => {
+    const rng = mulberry32(seed);
+    return Array.from({ length: SESSION_LENGTH }, (_, i) =>
+      buildProblem('score', roundWindOf(i), progress, rng, rules),
+    );
+  };
+
+  it.each(SEEDS)('seed %i：8問とも点数の4択で、正解は1つ', (seed) => {
+    for (const p of eight(seed)) {
+      expect(p.question.target).toBe('score');
+      expect(p.question.choices).toHaveLength(4);
+      expect(p.question.choices.filter((c) => c.correct)).toHaveLength(1);
+    }
+  });
+
+  it.each(SEEDS)('seed %i：8問とも正解の点数が採点結果（result.payments.total）と一致する', (seed) => {
+    for (const p of eight(seed)) {
+      const correct = p.question.choices.find((c) => c.correct)!.value;
+      // 選択肢は「X翻 X符 N点」（役満は「N点」）。末尾の点数を採点結果と突き合わせる。
+      const m = /(\d+)点$/.exec(correct);
+      expect(m, correct).not.toBeNull();
+      expect(Number(m![1])).toBe(p.result.payments.total);
+    }
   });
 });
 
