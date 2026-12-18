@@ -22,15 +22,6 @@
 - 対応：自動で実装。
 - 該当：`src/ui/main/MainScreen.tsx`、`src/session/view-state.ts` の `sceneOf`・`selectedMistakeKind`・`buildViewState`、`src/session/quiz-session.ts` の `answerCurrent`。
 
-### 役牌のハイライトの刻子の取り出しを 1 つにする
-
-- ゴール：役牌（三元・場風・自風）のハイライトの対象の決め方が 1 つになる。
-- 背景：`yaku-highlight.ts` の `dragonMeldTiles` と `honorMeldTiles` は本体が同じで、引数の型だけが違う（`honorMeldTiles` は `string` で型の守りも弱い）。三元牌と風牌で、役牌のハイライトの範囲がずれうる。
-- 直し方：`honorMeldTiles(triplets, honor: Honor)` 1 つにし、白・發・中・場風・自風の 5 か所から呼ぶ。
-- 対象外：`yaku.ts` の三色同順と三色同刻（別の役で、互いの結果がそろう必要がない）。小三元・大三元・四喜系の絞り込み（種類による別の判断）。
-- 対応：自動で実装。
-- 該当：`src/engine/yaku-highlight.ts` の `dragonMeldTiles`・`honorMeldTiles` と呼び出し元。
-
 ### 赤ドラの上限を定数にする
 
 - ゴール：赤ドラの上限を 1 か所で持ち、画面・保存データの検証・生成がずれない。
