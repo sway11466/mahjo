@@ -22,15 +22,6 @@
 - 対応：自動で実装。
 - 該当：`src/ui/main/MainScreen.tsx`、`src/session/view-state.ts` の `sceneOf`・`selectedMistakeKind`・`buildViewState`、`src/session/quiz-session.ts` の `answerCurrent`。
 
-### 赤ドラの上限を定数にする
-
-- ゴール：赤ドラの上限を 1 か所で持ち、画面・保存データの検証・生成がずれない。
-- 背景：上限 12 が `generate.ts` の `redCopyPlan`、`storage/validate.ts`、`RuleSettingsScreen.tsx`（選択肢の数 `length: 13`）に直書きされ、コメントで「同じ」と言い合っている。片方だけ変えると、画面で選べるのに保存時に既定値へ戻されるといった壊れ方をする。
-- 直し方：`src/types/settings.ts` に `AKA_DORA_MAX = 12` を置き（`src/types/miss.ts` の `MISS_HISTORY_CAP` が前例）、3 か所から参照する。画面は `length: AKA_DORA_MAX + 1`。値は変えない。engine の牌の枚数から導く形にはしない（types が engine に依存する）。
-- 対象外：`mistakes.ts` の `12`（誤答候補の数で無関係）。
-- 対応：自動で実装。
-- 該当：`src/engine/generate.ts` の `redCopyPlan`、`src/storage/validate.ts` の `validateRuleSettings`、`src/ui/settings/RuleSettingsScreen.tsx` の `AKA_DORA_OPTIONS`。
-
 ### 立ち絵の画面の使われていない口と CSS を消す
 
 - ゴール：立ち絵の画面の土台が、実際に変わるところ（`mode` と `back`）だけを持つ。

@@ -8,7 +8,7 @@ import type {
   MissRecord,
   MissHistory,
 } from '../types/index.ts';
-import { MISS_HISTORY_CAP } from '../types/index.ts';
+import { AKA_DORA_MAX, MISS_HISTORY_CAP } from '../types/index.ts';
 import {
   defaultRuleSettings,
   defaultAppSettings,
@@ -54,8 +54,8 @@ export function validateRuleSettings(raw: unknown): RuleSettings {
   return {
     kuitan: bool(raw.kuitan, d.kuitan),
     atozuke: bool(raw.atozuke, d.atozuke),
-    // 0〜12 の整数（上限＝5の牌の物理枚数：各色4枚×3色）。範囲外は壊れた保存として既定へ。
-    akaDoraCount: intInRange(raw.akaDoraCount, 0, 12, d.akaDoraCount),
+    // 0〜AKA_DORA_MAX の整数（上限＝5の牌の物理枚数：各色4枚×3色）。範囲外は壊れた保存として既定へ。
+    akaDoraCount: intInRange(raw.akaDoraCount, 0, AKA_DORA_MAX, d.akaDoraCount),
     kiriageMangan: bool(raw.kiriageMangan, d.kiriageMangan),
     kazoeYakuman: bool(raw.kazoeYakuman, d.kazoeYakuman),
     doubleYakuman: bool(raw.doubleYakuman, d.doubleYakuman),

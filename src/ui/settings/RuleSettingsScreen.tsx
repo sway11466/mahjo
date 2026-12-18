@@ -1,4 +1,5 @@
 import type { Character, RuleSettings } from '../../types/index.ts';
+import { AKA_DORA_MAX } from '../../types/index.ts';
 import { SettingsLayout } from './SettingsLayout.tsx';
 import { SettingRow } from './SettingRow.tsx';
 import { ToggleSwitch } from './ToggleSwitch.tsx';
@@ -19,8 +20,8 @@ interface RuleSettingsScreenProps {
  * 現状エンジンに効いていない項目（後付け・レア役）は操作不可にし「機能追加予定」を
  * 添える（feature-2 の方針：UI は出すが現値固定、値は保存される）。
  */
-/** 赤ドラ枚数の選択肢：0〜12 の任意枚数（scoring-rules §5。上限12＝5の牌の物理枚数） */
-const AKA_DORA_OPTIONS = Array.from({ length: 13 }, (_, i) => i);
+/** 赤ドラ枚数の選択肢：0〜AKA_DORA_MAX の任意枚数（scoring-rules §5。上限＝5の牌の物理枚数） */
+const AKA_DORA_OPTIONS = Array.from({ length: AKA_DORA_MAX + 1 }, (_, i) => i);
 
 export function RuleSettingsScreen({
   rules,

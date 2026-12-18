@@ -27,3 +27,6 @@ export interface AppSettings {
   se: boolean; // 効果音の有無。既定 true
   randomTileOrder: boolean; // 牌のランダム並び表示。既定 false
 }
+
+/** 赤ドラ枚数の上限＝5の牌の物理枚数（各色4枚×3色）。生成（engine）・防御的読込（storage）・設定画面（ui）で共有する。 */
+export const AKA_DORA_MAX = 12;
