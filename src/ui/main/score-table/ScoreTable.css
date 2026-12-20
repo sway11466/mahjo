@@ -33,14 +33,6 @@
   border-color: var(--char-glow);
 }
 
-/* 表の見方（凡例） */
-.score-table__legend {
-  margin: 0;
-  font-size: clamp(0.78rem, 1.35vw, 0.92rem);
-  line-height: 1.5;
-  color: var(--text-faint);
-}
-
 /* 横に広いので必要なら横スクロール。
    縦 flex（.score-table）の直接の子になるとき、overflow 指定により最小高さ0へ潰れるのを防ぐ
    （flex-shrink を止めて内容の高さを保つ）。 */

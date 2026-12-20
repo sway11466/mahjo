@@ -6,12 +6,12 @@ import type {
   Table,
   WinContext,
   Decomposition,
-  WaitType,
   YakuId,
   RuleSettings,
 } from '../types/index.ts';
 import { tileKind, isHonor, isTerminal, isYaochu, isSimple, isDragon, isWindTile } from './tiles.ts';
 import { getYaku } from './yaku-table.ts';
+import { isMenzen, isCompletedByRon } from './hand.ts';
 
 /**
  * 役判定（yaku）。1つの Decomposition に対して実際に成立する役（YakuId）を列挙する。
@@ -33,7 +33,7 @@ export function detectYaku(
   win: WinContext,
   rules: RuleSettings,
 ): YakuId[] {
-  const menzen = hand.calledMelds.every((m) => !m.open);
+  const menzen = isMenzen(hand);
   const tiles = allTilesOf(d);
   const out: YakuId[] = [];
 
@@ -163,7 +163,7 @@ function detectStandard(
   // 暗刻数（形の出所は concealedTriplets。ロン完成の刻子は明刻＝除外。ハイライトと共有）。
   // 暗刻4は上位から順に全部積む（四暗刻単騎→四暗刻→三暗刻）。上位が enabledYaku でオフでも
   // 下位へ格下げできるように候補を出し切る（余分は finalize の置換・役満抑制が畳む）。
-  const ankou = concealedTriplets(triplets, hand, win, d.wait).length;
+  const ankou = concealedTriplets(triplets, hand, win).length;
   if (ankou === 4) {
     if (d.wait === 'tanki') out.push('suuankou-tanki');
     out.push('suuankou', 'sanankou');
@@ -351,16 +351,9 @@ export function findPeikou(shuntsu: Meld[]): Meld[][] {
   return pairs;
 }
 
-/** 暗刻（暗槓含む）の集合。ロンで完成した刻子（シャンポン待ちのロン牌を含む刻子）は明刻＝除外。
+/** 暗刻（暗槓含む）の集合。ロンで完成した刻子（ロン牌を含む刻子）は明刻＝除外。
+ *  「ロンで完成」の決まりの出所は isCompletedByRon（符の明暗＝fu.ts と共有。待ちは見ない）。
  *  三暗刻/四暗刻の判定（length）と、その牌のハイライトの単一の出所（scoring-rules §1.1・§2）。 */
-export function concealedTriplets(
-  triplets: Meld[],
-  hand: Hand,
-  win: WinContext,
-  wait: WaitType,
-): Meld[] {
-  const ronTripletId = win.win === 'ron' && wait === 'shanpon' ? hand.winningTile.id : -1;
-  return triplets.filter(
-    (m) => !m.open && !(ronTripletId >= 0 && m.tiles.some((t) => t.id === ronTripletId)),
-  );
+export function concealedTriplets(triplets: Meld[], hand: Hand, win: WinContext): Meld[] {
+  return triplets.filter((m) => !m.open && !isCompletedByRon(m, hand.winningTile.id, win));
 }

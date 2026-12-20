@@ -12,6 +12,7 @@ import { riichiActive } from '../../engine/score.ts';
 import {
   startQuiz,
   beginQuiz,
+  isAnswered,
   answerCurrent,
   nextProblem,
   applyProgress,
@@ -101,13 +102,11 @@ export function MainScreen({
     [],
   );
 
-  const answered = session.answers.length > session.index;
+  const answered = isAnswered(session);
   const current = answered ? session.answers[session.index]! : null;
   const finished = session.status === 'finished';
   // 開始のあいさつ中（盤面を出さず「はじめる」待ち）。session.md §3。
   const greeting = session.status === 'greeting';
-  // 4択に渡す選択 index：回答後は確定値、保留中は仮選択、未選択は null。
-  const selectedIndex = answered ? current!.selectedIndex : pendingIndex;
 
   // 場の状況フラグ・ドラは session の実データから（engine が生成）。
   const riichi = riichiActive(session.winContext); // リーチ棒はダブルリーチでも立つ
@@ -368,8 +367,8 @@ export function MainScreen({
         ) : greeting ? null : (
           <ChoicePanel
             choices={session.question.choices}
-            selectedIndex={selectedIndex}
-            revealed={answered}
+            selectedIndex={vs.selectedIndex}
+            revealed={vs.revealed}
             onSelect={onSelect}
             selectionMark={selectionMarkFor(character.motif?.ritual)}
           />

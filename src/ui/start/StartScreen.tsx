@@ -40,7 +40,6 @@ export function StartScreen({
   return (
     <CharacterScreenFrame
       character={character}
-      align="center"
       mode="grow"
       back={picking ? <BackButton onClick={() => setPicking(false)} /> : undefined}
     >

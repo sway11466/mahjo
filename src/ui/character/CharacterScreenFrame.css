@@ -1,7 +1,7 @@
 /* キャラの立ち絵を左に据える画面の共通土台（メニュー画面・設定画面系で共有）。
    立ち絵のジオメトリ（カラム幅・padding・縦・レスポンシブ）を1箇所に集約し、
    立ち絵が画面をまたいでも同じ位置に立つことを構造的に保証する（architecture.md §5）。
-   画面ごとの差は align（水平寄せ）と mode（縦挙動）だけ。装飾・グローもここが敷く。 */
+   画面ごとの差は mode（縦挙動）だけ。装飾・グローもここが敷く。 */
 
 .cscreen {
   position: relative; /* 背景装飾（.char-decor）・戻るボタン（position:fixed は別）の基準 */
@@ -47,19 +47,14 @@
 }
 
 /* 立ち絵カラム＝共有トークンの clamp 幅（480〜640px）。この幅が伸び縮みを決める（flex:0 0 auto）。
-   640超の余白は右パネルが吸い、480未満の幅では下の @media が2段で受ける。立ち絵は下端揃え。 */
+   640超の余白は右パネルが吸い、480未満の幅では下の @media が2段で受ける。立ち絵は下端揃え・カラム内で水平中央。 */
 .cscreen__figure {
   flex: 0 0 auto;
   width: clamp(var(--standee-min), 55vw, var(--standee-max));
   min-width: 0;
   display: flex;
   align-items: flex-end;
-}
-.cscreen__figure--center {
   justify-content: center;
-}
-.cscreen__figure--end {
-  justify-content: flex-end; /* 立ち絵を右（設定側）へ寄せて余白を詰める */
 }
 
 /* 立ち絵はカラム幅いっぱい。縦が短い画面でだけ max-height で頭打ち。 */

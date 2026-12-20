@@ -8,6 +8,7 @@ import type {
   ScoreItem,
 } from '../types/index.ts';
 import { expressionFor } from './reaction.ts';
+import { isAnswered } from './quiz-session.ts';
 import { hintProvider, hintRenderer } from '../hints/index.ts';
 import { pick, type Rng } from '../engine/rng.ts';
 import type { QuizSession, SessionViewState } from './types.ts';
@@ -34,7 +35,7 @@ export interface CharacterView {
 export function sceneOf(session: QuizSession): ReactionTrigger {
   if (session.status === 'greeting') return 'greeting';
   if (session.status === 'finished') return 'finished';
-  const answered = session.answers.length > session.index;
+  const answered = isAnswered(session);
   if (!answered) return 'dealing';
   return session.answers[session.index]!.correct ? 'correct' : 'wrong';
 }
@@ -92,7 +93,7 @@ function pickFrom(rng: Rng, pool: string[]): string {
 
 /** 現在の局が誤答のとき、選んだ誤答の mistakeKind（無ければ undefined）。 */
 function selectedMistakeKind(session: QuizSession): MistakeKind | undefined {
-  const answered = session.answers.length > session.index;
+  const answered = isAnswered(session);
   if (!answered) return undefined;
   const ans = session.answers[session.index]!;
   if (ans.correct) return undefined;
@@ -184,7 +185,7 @@ export function buildViewState(
   charView: CharacterView,
   ui: ViewUiState,
 ): SessionViewState {
-  const answered = session.answers.length > session.index;
+  const answered = isAnswered(session);
   const current = answered ? session.answers[session.index]! : null;
   const finished = session.status === 'finished';
 

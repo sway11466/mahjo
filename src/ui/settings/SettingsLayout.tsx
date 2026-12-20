@@ -22,7 +22,6 @@ export function SettingsLayout({ title, character, onBack, children }: SettingsL
   return (
     <CharacterScreenFrame
       character={character}
-      align="center"
       mode="scroll"
       back={<BackButton onClick={onBack} />}
     >

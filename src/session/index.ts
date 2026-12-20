@@ -10,6 +10,7 @@ export {
   roundWindOf,
   startSession,
   beginQuiz,
+  isAnswered,
   answerCurrent,
   advance,
   applyProgress,

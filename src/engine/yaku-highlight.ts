@@ -1,5 +1,6 @@
 import type {
   Tile,
+  Honor,
   Meld,
   Decomposition,
   Hand,
@@ -40,11 +41,11 @@ export function yakuHighlights(
   switch (id) {
     // 役牌（三元牌・場風・自風）
     case 'yakuhai-haku':
-      return tilesOf(dragonMeldTiles(triplets, 'haku'));
+      return tilesOf(honorMeldTiles(triplets, 'haku'));
     case 'yakuhai-hatsu':
-      return tilesOf(dragonMeldTiles(triplets, 'hatsu'));
+      return tilesOf(honorMeldTiles(triplets, 'hatsu'));
     case 'yakuhai-chun':
-      return tilesOf(dragonMeldTiles(triplets, 'chun'));
+      return tilesOf(honorMeldTiles(triplets, 'chun'));
     case 'yakuhai-round':
       return [...tilesOf(honorMeldTiles(triplets, table.roundWind)), { kind: 'roundWind' }];
     case 'yakuhai-seat':
@@ -68,7 +69,7 @@ export function yakuHighlights(
     case 'toitoi':
       return tilesOf(triplets.flatMap((m) => m.tiles));
     case 'sanankou':
-      return meldTargets(concealedTriplets(triplets, hand, win, d.wait));
+      return meldTargets(concealedTriplets(triplets, hand, win));
     case 'suuankou':
     case 'suuankou-tanki':
       return tilesOf(triplets.flatMap((m) => m.tiles));
@@ -128,9 +129,7 @@ function meldTargets(melds: Meld[] | null): HighlightTarget[] {
   return tilesOf((melds ?? []).flatMap((m) => m.tiles));
 }
 
-function dragonMeldTiles(triplets: Meld[], honor: 'haku' | 'hatsu' | 'chun'): Tile[] {
-  return triplets.filter((m) => m.tiles[0]!.kind === 'honor' && m.tiles[0]!.honor === honor).flatMap((m) => m.tiles);
-}
-function honorMeldTiles(triplets: Meld[], honor: string): Tile[] {
+/** 役牌（三元牌・場風・自風）の刻子・槓子の牌。指定の字牌の面子だけを返す。 */
+function honorMeldTiles(triplets: Meld[], honor: Honor): Tile[] {
   return triplets.filter((m) => m.tiles[0]!.kind === 'honor' && m.tiles[0]!.honor === honor).flatMap((m) => m.tiles);
 }

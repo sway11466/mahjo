@@ -38,7 +38,7 @@
 | `honroutou` | 混老頭 | ホンロウトウ | 2 | 2 | 么九牌のみ（対々和 or 七対子と複合）。 |
 | `shousangen` | 小三元 | ショウサンゲン | 2 | 2 | 三元牌のうち2種が刻子＋1種が雀頭。役牌2つ分(+2)と複合し実質4翻相当。 |
 | `honitsu` | 混一色 | ホンイツ | 3 | 2 | 1色の数牌＋字牌。 |
-| `ryanpeikou` | 二盃口 | リャンペーコー | 3 | ─ | 一盃口2組。門前のみ。iipeikou とは排他（ryanpeikou 成立時 iipeikou は付けない）。 |
+| `ryanpeikou` | 二盃口 | リャンペーコー | 3 | ─ | 一盃口2組。門前のみ。iipeikou とは排他（ryanpeikou 成立時 iipeikou は付けない）。ryanpeikou がオフ（`enabledYaku`）のときは、同じ形を iipeikou として数える。 |
 | `chinitsu` | 清一色 | チンイツ | 6 | 5 | 1色の数牌のみ。 |
 | `haitei` | 海底摸月 | ハイテイ | 1 | 1 | 海底牌でツモ。 |
 | `houtei` | 河底撈魚 | ホウテイ | 1 | 1 | 河底牌でロン。 |

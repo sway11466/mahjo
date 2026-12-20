@@ -19,6 +19,7 @@ import { getYaku, yakuDisplayName } from './yaku-table.ts';
 import { computeFu } from './fu.ts';
 import { yakuHighlights } from './yaku-highlight.ts';
 import { tileKind, kindOfSuited, kindOfHonor, HONORS } from './tiles.ts';
+import { isMenzen, allHandTiles } from './hand.ts';
 
 /**
  * 採点（score）。生成・出題に使う最小要約 summarize と、点数モードの完全な ScoreResult を提供する。
@@ -39,7 +40,7 @@ export interface ScoredSummary {
 
 /** クイズ・出題用の最小要約 */
 export function summarize(hand: Hand, table: Table, win: WinContext, rules: RuleSettings): ScoredSummary {
-  const menzen = hand.calledMelds.every((m) => !m.open);
+  const menzen = isMenzen(hand);
   const e = evaluate(hand, table, win, rules);
   if (!e) {
     return {
@@ -135,7 +136,7 @@ function evaluate(hand: Hand, table: Table, win: WinContext, rules: RuleSettings
     table,
     win,
     rules,
-    menzen: hand.calledMelds.every((m) => !m.open),
+    menzen: isMenzen(hand),
     isDealer: win.seatWind === 'east',
     dora: doraBreakdown(hand, table, win),
   };
@@ -295,10 +296,6 @@ interface DoraBreakdown {
   aka: number;
   ura: number;
   total: number;
-}
-
-function allHandTiles(hand: Hand): Tile[] {
-  return [...hand.concealed, hand.winningTile, ...hand.calledMelds.flatMap((m) => m.tiles)];
 }
 
 function doraBreakdown(hand: Hand, table: Table, win: WinContext): DoraBreakdown {

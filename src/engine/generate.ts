@@ -10,6 +10,7 @@ import type {
   StudyMode,
   Progress,
 } from '../types/index.ts';
+import { AKA_DORA_MAX } from '../types/index.ts';
 import { tileFromId, tileKind, kindOfSuited, TILE_KINDS, TILE_COPIES } from './tiles.ts';
 import { type Rng, randInt, pick, shuffle } from './rng.ts';
 import { SEEDS, type Difficulty, type BuildPlan, type SetSpec } from './generate-seeds.ts';
@@ -292,7 +293,7 @@ function realize(plan: BuildPlan, rng: Rng, akaDora: number): GeneratedQuestion 
  *  （data-model §1「赤ドラ(red)は設定から決まる」）。0枚（既定）は rng を消費しない。 */
 function redCopyPlan(count: number, rng: Rng): Map<number, Set<number>> {
   const plan = new Map<number, Set<number>>();
-  const n = Math.max(0, Math.min(12, Math.floor(count))); // 上限12＝5の牌の物理枚数（storage/validate.ts と同じ）
+  const n = Math.max(0, Math.min(AKA_DORA_MAX, Math.floor(count))); // 上限＝5の牌の物理枚数
   (['man', 'pin', 'sou'] as const).forEach((suit, i) => {
     const quota = Math.floor(n / 3) + (i < n % 3 ? 1 : 0);
     if (quota > 0) {
