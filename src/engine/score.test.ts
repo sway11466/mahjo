@@ -337,3 +337,43 @@ describe('score — 役満', () => {
     expect(score(make(), tbl(), ctx({ win: 'ron' }), rules({ doubleYakuman: true })).payments.total).toBe(64000);
   });
 });
+
+describe('summarize — 二盃口オフ時は同じ形を一盃口として数える（bug-10・scoring-rules §1.1）', () => {
+  // 223344m 556677p 88s（2m ロン・両面）。二盃口形・平和・断幺九。子のロン、ドラなし。
+  // 七対子（2翻25符）にも取れるので、高点法（scoring-rules §4）でどちらの解釈が勝つかも込みで計算する。
+  const make = () => {
+    const t = mk();
+    return hand(
+      [t.m(2), t.m(3), t.m(3), t.m(4), t.m(4), t.p(5), t.p(5), t.p(6), t.p(6), t.p(7), t.p(7), t.s(8), t.s(8)],
+      t.m(2),
+    );
+  };
+  const run = (enabledYaku: RuleSettings['enabledYaku']) =>
+    summarize(make(), tbl(), ctx({ seatWind: 'south', win: 'ron' }), rules({ enabledYaku }));
+
+  it('二盃口オン：二盃口だけが付く（平和1＋断幺九1＋二盃口3＝5翻・満貫 子ロン8000）', () => {
+    const s = run({});
+    expect(s.yaku).toEqual(expect.arrayContaining(['pinfu', 'tanyao', 'ryanpeikou']));
+    expect(s.yaku).not.toContain('iipeikou');
+    expect(s.han).toBe(5);
+    expect(s.points).toBe(8000);
+  });
+
+  it('二盃口オフ：一盃口が付く（平和1＋断幺九1＋一盃口1＝3翻30符 子ロン 30×2^5×4=3840→3900。七対子解釈3翻25符=3200より高い）', () => {
+    const s = run({ ryanpeikou: false });
+    expect([...s.yaku].sort()).toEqual(['iipeikou', 'pinfu', 'tanyao']);
+    expect(s.han).toBe(3);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(3900);
+  });
+
+  it('二盃口・一盃口ともオフ：どちらも付かない（平和＋断幺九2翻30符=2000より 七対子＋断幺九3翻25符 子ロン 25×2^5×4=3200）', () => {
+    const s = run({ ryanpeikou: false, iipeikou: false });
+    expect(s.yaku).not.toContain('ryanpeikou');
+    expect(s.yaku).not.toContain('iipeikou');
+    expect([...s.yaku].sort()).toEqual(['chiitoitsu', 'tanyao']);
+    expect(s.han).toBe(3);
+    expect(s.fu).toBe(25);
+    expect(s.points).toBe(3200);
+  });
+});

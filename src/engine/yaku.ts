@@ -128,9 +128,11 @@ function detectStandard(
   }
 
   // 一盃口 / 二盃口（門前）。形の出所は findPeikou（ハイライトと共有）。
+  // 二盃口の形では一盃口も積む：二盃口がオフのとき一盃口へ格下げできるように（scoring-rules §1.1。
+  // 両方オンなら finalize の置換が一盃口を畳む）。
   if (menzen) {
     const peikou = findPeikou(shuntsu).length;
-    if (peikou >= 2) out.push('ryanpeikou');
+    if (peikou >= 2) out.push('ryanpeikou', 'iipeikou');
     else if (peikou === 1) out.push('iipeikou');
   }
 
