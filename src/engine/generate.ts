@@ -229,7 +229,7 @@ export function seedIds(): YakuId[] {
 class CopyOverflow extends Error {}
 
 /** 計画に実際の Tile を割り当て、契約どおり winningTile を concealed から分離する（data-model §4）。
- *  ドラ表示牌を1枚（リーチ時は裏ドラ表示牌も1枚）付与する。表示牌は手牌と id 衝突しない空きコピーを使う。
+ *  ドラ表示牌を 1＋カンの数だけ（リーチ時は裏ドラ表示牌も同数）付与する。表示牌は手牌と id 衝突しない空きコピーを使う。
  *  akaDora（RuleSettings.akaDoraCount）を上限に赤5を混ぜる（scoring-rules §1.4・§5）。 */
 function realize(plan: BuildPlan, rng: Rng, akaDora: number): GeneratedQuestion {
   const used = new Map<number, number>();

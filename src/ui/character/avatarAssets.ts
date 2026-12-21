@@ -51,7 +51,7 @@ export function variantUrl(
  * 抽象表情（Expression）→ そのキャラのポートレート実 URL。差分プールから種で1枚選び、その表情の
  * 画像が無ければ ①ベース表情（あいさつ＝greeting・MVP必須の1枚）→ ②neutral ベース顔 の順に落とす保険。
  * それも無ければ undefined（呼び出し側はプレースホルダ）。②は、あいさつ表情の画像すら未配置なキャラ
- * （例 りん＝greeting:smug 未配置・neutral のみ配置）でも neutral ベース顔を出すための網（neutral＝
+ * （例 あいさつ表情が smug で、smug の画像が未配置・neutral のみ配置）でも neutral ベース顔を出すための網（neutral＝
  * あいさつ汎用既定・data-model §13）。standeeUrl と同じ「表情→画像＋フォールバック」族を、
  * ここ（表情→画像の解決＝ui の責務・data-model §17）に集約する。
  */
