@@ -312,3 +312,42 @@ describe('storage — 書込失敗でも落ちない', () => {
     expect(s.loadRules()).toEqual(defaultRuleSettings());
   });
 });
+
+describe('storage — 保存領域へのアクセス自体が拒否される（bug-9）', () => {
+  // localStorage に触っただけで投げるブラウザ設定を再現（globalThis.localStorage の取得が投げる）。
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get: () => {
+        throw new Error('SecurityError');
+      },
+    });
+  });
+
+  afterEach(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it('createStorage() が例外を出さない', () => {
+    expect(() => createStorage()).not.toThrow();
+  });
+
+  it('読み込みは既定値を返す', () => {
+    const s = createStorage();
+    expect(s.loadRules()).toEqual(defaultRuleSettings());
+    expect(s.loadAppSettings()).toEqual(defaultAppSettings());
+    expect(s.loadProgress()).toEqual(defaultProgressByCharacter());
+    expect(s.loadMisses()).toEqual(defaultMissHistory());
+  });
+
+  it('書き込みは例外を出さない', () => {
+    const s = createStorage();
+    expect(() => s.saveRules(defaultRuleSettings())).not.toThrow();
+    expect(() => s.saveAppSettings(defaultAppSettings())).not.toThrow();
+    expect(() => s.saveProgress(defaultProgressByCharacter())).not.toThrow();
+    expect(() => s.saveMisses(defaultMissHistory())).not.toThrow();
+  });
+});
