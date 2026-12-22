@@ -163,7 +163,7 @@ describe('summarize — ドラ', () => {
   });
 });
 
-import { score, scorePoints } from './score.ts';
+import { score, scorePoints, riichiActive } from './score.ts';
 import type { RuleSettings } from '../types/index.ts';
 
 describe('score — 点数・配分・満貫境界（scorePoints）', () => {
@@ -375,5 +375,76 @@ describe('summarize — 二盃口オフ時は同じ形を一盃口として数�
     expect(s.han).toBe(3);
     expect(s.fu).toBe(25);
     expect(s.points).toBe(3200);
+  });
+});
+
+describe('summarize — ダブルリーチオフ時はリーチとして数える（bug-16・scoring-rules §1.1）', () => {
+  // 123456m 789p 23s 55s（4s ロン・両面）。平和形。子のロン、場風=東・自風=南。
+  // 符は平和ロン＝30符（scoring-rules §2 符の特例）。点数は子ロン a×4、a=符×2^(2+翻)（§3）。
+  const make = () => {
+    const t = mk();
+    return hand(
+      [t.m(1), t.m(2), t.m(3), t.m(4), t.m(5), t.m(6), t.p(7), t.p(8), t.p(9), t.s(2), t.s(3), t.s(5), t.s(5)],
+      t.s(4),
+    );
+  };
+  const dbl = (over: Parameters<typeof ctx>[0] = {}) => ctx({ seatWind: 'south', win: 'ron', doubleRiichi: true, ...over });
+  const run = (enabledYaku: RuleSettings['enabledYaku'], win = dbl(), table = tbl()) =>
+    summarize(make(), table, win, rules({ enabledYaku }));
+
+  it('ダブルリーチオン：ダブルリーチだけが付く（ダブルリーチ2＋平和1＝3翻30符 子ロン 30×2^5×4=3840→3900）', () => {
+    const s = run({});
+    expect([...s.yaku].sort()).toEqual(['double-riichi', 'pinfu']);
+    expect(s.han).toBe(3);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(3900);
+  });
+
+  it('ダブルリーチオフ：リーチが付く（リーチ1＋平和1＝2翻30符 子ロン 30×2^4×4=1920→2000）', () => {
+    const s = run({ 'double-riichi': false });
+    expect([...s.yaku].sort()).toEqual(['pinfu', 'riichi']);
+    expect(s.han).toBe(2);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(2000);
+  });
+
+  it('リーチはオフ・ダブルリーチだけオン：ダブルリーチだけが付く（3翻30符 3900）', () => {
+    const s = run({ riichi: false });
+    expect([...s.yaku].sort()).toEqual(['double-riichi', 'pinfu']);
+    expect(s.han).toBe(3);
+    expect(s.points).toBe(3900);
+  });
+
+  it('ダブルリーチ・リーチともオフ：どちらも付かない（平和1翻30符 子ロン 30×2^3×4=960→1000）', () => {
+    const s = run({ 'double-riichi': false, riichi: false });
+    expect(s.yaku).toEqual(['pinfu']);
+    expect(s.han).toBe(1);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(1000);
+  });
+
+  // 一発・裏ドラ・リーチ棒はリーチ状態（riichiActive）で決まり、役がリーチに格下げされても変わらない。
+  // 裏ドラ表示牌 3m → 裏ドラ 4m（手に1枚）＝1翻（scoring-rules §1.4）。
+  const ura = () => tbl({ uraDoraIndicators: [suited('man', 3)] });
+
+  it('ダブルリーチオン＋一発＋裏ドラ1：2＋一発1＋平和1＋裏1＝5翻・満貫 子ロン8000', () => {
+    const s = run({}, dbl({ ippatsu: true }), ura());
+    expect([...s.yaku].sort()).toEqual(['double-riichi', 'ippatsu', 'pinfu']);
+    expect(s.doraHan).toBe(1);
+    expect(s.han).toBe(5);
+    expect(s.points).toBe(8000);
+  });
+
+  it('ダブルリーチオフ＋一発＋裏ドラ1：一発・裏ドラはそのまま（リーチ1＋一発1＋平和1＋裏1＝4翻30符 子ロン 30×2^6×4=7680→7700）', () => {
+    const s = run({ 'double-riichi': false }, dbl({ ippatsu: true }), ura());
+    expect([...s.yaku].sort()).toEqual(['ippatsu', 'pinfu', 'riichi']);
+    expect(s.doraHan).toBe(1);
+    expect(s.han).toBe(4);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(7700);
+  });
+
+  it('リーチ棒の判定（riichiActive）はダブルリーチの手で立ったまま（役のオン/オフを見ない）', () => {
+    expect(riichiActive(dbl())).toBe(true);
   });
 });

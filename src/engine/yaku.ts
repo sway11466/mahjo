@@ -38,7 +38,9 @@ export function detectYaku(
   const out: YakuId[] = [];
 
   // ── 状況役（WinContext 由来。全形に共通） ──
-  if (win.doubleRiichi) out.push('double-riichi');
+  // ダブルリーチの手ではリーチも積む：ダブルリーチがオフのときリーチへ格下げできるように
+  // （scoring-rules §1.1。両方オンなら finalize の置換がリーチを畳む）。
+  if (win.doubleRiichi) out.push('double-riichi', 'riichi');
   else if (win.riichi) out.push('riichi');
   if (win.ippatsu) out.push('ippatsu');
   if (menzen && win.win === 'tsumo') out.push('menzen-tsumo');
@@ -233,6 +235,7 @@ function finalize(detected: YakuId[], rules: RuleSettings): YakuId[] {
   ids = ids.filter((id) => rules.enabledYaku[id] !== false);
 
   // 上位役で下位を置換（オフで上位が消えていれば下位が生きる＝格下げ）
+  if (ids.includes('double-riichi')) ids = ids.filter((id) => id !== 'riichi');
   if (ids.includes('ryanpeikou')) ids = ids.filter((id) => id !== 'iipeikou');
   if (ids.includes('kokushi-13')) ids = ids.filter((id) => id !== 'kokushi');
   if (ids.includes('suuankou-tanki')) ids = ids.filter((id) => id !== 'suuankou');
