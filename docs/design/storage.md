@@ -68,6 +68,7 @@ interface StoredEnvelope<T> {
   - `enabledYaku` は疎マップ＝オフにした役だけ `false` を持つ。一度もトグルしなければ空 `{}`（＝全役オン。意味は [data-model.md §14](./data-model.md)）。空・キー無しでも全役が出題される。
 - 既定値は §2 のファクトリ単一出所から。読込ごとに散らさない。
 - 書込はベストエフォート: `try/catch` で囲み、容量超過・プライベートモード等で失敗してもアプリは続行（メモリ上の state は生きる）。失敗は warning に留める。
+- 保存領域へのアクセス自体を拒否する設定（`globalThis.localStorage` に触っただけで投げる）では、何も保存しない保存先（読込はキー無し＝既定値、書込は何もしない）に替えて続行する。例外は ui へ漏らさず、warning に留める。
 
 ## 6. モジュール API
 
@@ -77,7 +78,8 @@ interface StoredEnvelope<T> {
 // src/storage/ のイメージ（細部は実装時に詰める）
 type StorageBackend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-export function createStorage(backend: StorageBackend = globalThis.localStorage) {
+// backend を省くと globalThis.localStorage。触っただけで投げるときは、何も保存しない保存先に替える（§5）
+export function createStorage(backend?: StorageBackend) {
   return {
     loadRules(): RuleSettings; saveRules(r: RuleSettings): void;
     loadAppSettings(): AppSettings; saveAppSettings(s: AppSettings): void;
@@ -107,3 +109,4 @@ storage は IO 境界なので、注入したインメモリ backend で Small �
 - 補完: 一部フィールド欠けのデータ → 既定で埋まる。
 - マイグレーション: 旧 `schemaVersion` のデータ → 現行へ移行された値。未知 version → 既定値。
 - 書込失敗: backend が投げても load/アプリが落ちない（warning 止まり）。
+- アクセス拒否: `globalThis.localStorage` の取得が投げても、`createStorage()` が投げず、読込は既定値、書込は投げない。
