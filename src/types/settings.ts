@@ -2,8 +2,8 @@ import type { YakuId } from './yaku.ts';
 
 /**
  * ルール設定（採点・生成・出題に効く）。選択肢・既定値の正は scoring-rules.md §5。
- * すべて即時反映・localStorage 保存。一部（atozuke/enabledYaku）は採点でなく
- * 生成・出題範囲に効く。
+ * すべて即時反映・localStorage 保存。atozuke は採点でなく生成・出題範囲に効く。
+ * enabledYaku は出題範囲と採点の両方に効く（オフの役は判定結果から除く）。
  */
 export interface RuleSettings {
   kuitan: boolean; // 喰いタン
