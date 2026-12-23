@@ -2,6 +2,14 @@ import { render, screen, within, fireEvent } from '@testing-library/react';
 import { App } from './App.tsx';
 
 describe('App', () => {
+  // 出題の乱数の種は起動時刻（App.tsx の Date.now()）。時刻を止めて、毎回同じ出題で走らせる
+  // （アプリに種の口は足さない＝testing.md §5 の E2E と同じ考え方）。
+  const fixNow = () => vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 1));
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('starts on the start screen with the character and menu', () => {
     render(<App />);
     expect(screen.getByText('Mahjo')).toBeInTheDocument();
@@ -29,6 +37,7 @@ describe('App', () => {
   });
 
   it('練習開始 → モード選択 → あいさつ → はじめる で和了形が出る', () => {
+    fixNow();
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: '練習開始' }));
     // 役/点数のモード選択にインライン展開する
@@ -43,6 +52,7 @@ describe('App', () => {
   });
 
   it('ヒントを開くと会話が場面セリフからヒント文へ変わる（view-state 配線の通し確認）', () => {
+    fixNow();
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: '練習開始' }));
     fireEvent.click(screen.getByRole('button', { name: '役モード' }));

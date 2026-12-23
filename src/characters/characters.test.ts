@@ -1,5 +1,5 @@
 import { characters, defaultCharacterId, getCharacter } from './index.ts';
-import { HINT_KEYS, HINT_KEY_SET } from '../hints/keys.ts';
+import { HINT_KEYS, HINT_KEY_SET, YAKU_KEYS, DORA_KEYS } from '../hints/keys.ts';
 import { YAKU_TABLE } from '../engine/yaku-table.ts';
 import type { Yaku } from '../types/index.ts';
 
@@ -90,6 +90,16 @@ describe.each(byId)('%s hint script — hint-base 突き合わせ', (_id, c) => 
         const flat = text.replace(/\s/g, '');
         for (const n of names) expect(flat, `yaku:${y.id}: ${text}`).not.toContain(n);
       }
+    }
+  });
+});
+
+describe.each(byId)('%s explain script — 解説のセリフ', (_id, c) => {
+  it('解説のセリフは、通常役のキーとドラのキーを全キャラが持つ', () => {
+    // 解説は hint-base の役/ドラ キーを網羅する（character-guide §2「セリフ」）。抜けたキーの段は
+    // 解説ウォークスルーで黙って飛ばされる（buildExplainSteps）ので、ここで書き漏れを検出する。
+    for (const k of [...YAKU_KEYS, ...DORA_KEYS]) {
+      expect(c.explain[k]?.trim().length ?? 0, `missing explain key: ${k}`).toBeGreaterThan(0);
     }
   });
 });

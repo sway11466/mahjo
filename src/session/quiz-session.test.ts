@@ -90,6 +90,15 @@ describe('quiz session state machine', () => {
     expect(s.correctCount).toBe(0);
   });
 
+  it('回答は1回だけ（回答済みの局にもう一度答えても、同じ状態が返る）', () => {
+    // session.md §3「回答は1回のみ（やり直しなし）」。誤答のあとに正解を選び直しても記録は変わらない。
+    const answered = answerCurrent(started(problem(1)), 0);
+    const again = answerCurrent(answered, 1);
+    expect(again).toBe(answered);
+    expect(again.answers).toEqual([{ selectedIndex: 0, correct: false }]);
+    expect(again.correctCount).toBe(0);
+  });
+
   it('throws on an out-of-range choice index', () => {
     expect(() => answerCurrent(started(problem()), 9)).toThrow();
   });

@@ -197,6 +197,36 @@ describe('storage — 欠けたフィールドの補完', () => {
       rin: { correctTotal: 0, correctByMode: {} },
     });
   });
+
+  it('progress の型違い（数値でない correctTotal・オブジェクトでない correctByMode・キャラごと不正）は既定で埋まる', () => {
+    // 読込は常に妥当な完全形を返す（storage.md §5）。キャラの既定は { correctTotal: 0, correctByMode: {} }（§2）。
+    const s = createStorage(
+      memoryBackend({
+        [STORAGE_KEYS.progress]: envelope({
+          mao: { correctTotal: 'x', correctByMode: 'y' },
+          rin: 5,
+        }),
+      }),
+    );
+    expect(s.loadProgress()).toEqual({
+      mao: { correctTotal: 0, correctByMode: {} },
+      rin: { correctTotal: 0, correctByMode: {} },
+    });
+  });
+
+  it('appSettings の不正な型は既定で埋まる', () => {
+    const s = createStorage(
+      memoryBackend({
+        [STORAGE_KEYS.app]: envelope({
+          selectedCharacterId: 5,
+          playerName: 1,
+          se: 'no',
+          randomTileOrder: 'yes',
+        }),
+      }),
+    );
+    expect(s.loadAppSettings()).toEqual(defaultAppSettings());
+  });
 });
 
 describe('storage — 間違い履歴（mahjo:misses）', () => {
@@ -262,6 +292,27 @@ describe('storage — 間違い履歴（mahjo:misses）', () => {
       }),
     );
     expect(s.loadMisses()).toEqual({ mao: { yaku: [good] } });
+  });
+
+  it('場・あがり方・牌の形が壊れたレコードも捨て、正しいレコードは残す', () => {
+    const good = missRecord();
+    const later = missRecord({ at: '2026-07-05T01:00:00.000Z' });
+    const s = createStorage(
+      memoryBackend({
+        [STORAGE_KEYS.misses]: envelope({
+          mao: {
+            score: [
+              { ...good, table: { roundWind: 'east' } }, // doraIndicators が無い＝捨てる
+              good,
+              { ...good, winContext: { ...good.winContext, win: 'chombo' } }, // ツモでもロンでもない＝捨てる
+              { ...good, hand: { ...good.hand, winningTile: { ...good.hand.winningTile, id: '4' } } }, // 牌の id が文字列＝捨てる
+              later,
+            ],
+          },
+        }),
+      }),
+    );
+    expect(s.loadMisses()).toEqual({ mao: { score: [good, later] } });
   });
 
   it('上限（MISS_HISTORY_CAP）超えの保存データは直近だけ残して丸める', () => {

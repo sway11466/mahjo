@@ -63,4 +63,18 @@ describe('hintProvider — 点数モード', () => {
     // 出すキーは全て正本（41キー）に含まれる
     for (const p of plans) expect(HINT_KEY_SET.has(p.key)).toBe(true);
   });
+
+  it('点数モードのヒントは役→符→ドラの順（副底と合計は段にしない）', () => {
+    const t = mk();
+    // 上と同じ手（白のシャンポンロン）＋ドラ表示 1m→ドラ 2m（手に1枚）。
+    // 符は 副底→門前ロン→面子（白の明刻）→合計 の順に積まれ、副底と合計は段にしない（hints.md §6）。
+    const h = hand(
+      [t.z('haku'), t.z('haku'), t.m(2), t.m(3), t.m(4), t.p(5), t.p(6), t.p(7), t.s(2), t.s(3), t.s(4), t.s(9), t.s(9)],
+      t.z('haku'),
+    );
+    const table = tbl({ doraIndicators: [suited('man', 1)] });
+    const res = score(h, table, ctx({ win: 'ron', seatWind: 'south' }), rules());
+    const plans = hintProvider(h, table, ctx(), res, 'score');
+    expect(keys(plans)).toEqual(['yaku:yakuhai-haku', 'fu:menzen-ron', 'fu:meld', 'dora']);
+  });
 });

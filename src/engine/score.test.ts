@@ -86,6 +86,22 @@ describe('summarize — 高点法（翻最大の解釈を採用）', () => {
     expect(s.yaku).not.toContain('chiitoitsu'); // 七対子解釈(9翻)は採られない
     expect(s.yaku).not.toContain('iipeikou');
   });
+
+  it('単騎でなく両面（平和）の解釈を採る', () => {
+    const t = mk();
+    // 234m 567m 234p 4566s、6s ロン。子（東場・南家）、ドラなし。6s は雀頭（単騎）にも順子（両面）にも入る。
+    // 単騎：断幺九1翻、符＝副底20＋門前ロン10＋単騎2＝32→40符。子ロン 40×2^3×4=1280→1300。
+    // 両面：平和1＋断幺九1＝2翻、平和ロン30符。子ロン 30×2^4×4=1920→2000。高い両面を採る（scoring-rules §2・§3・§4）。
+    const h = hand(
+      [t.m(2), t.m(3), t.m(4), t.m(5), t.m(6), t.m(7), t.p(2), t.p(3), t.p(4), t.s(4), t.s(5), t.s(6), t.s(6)],
+      t.s(6),
+    );
+    const s = summarize(h, tbl(), ctx({ seatWind: 'south', win: 'ron' }), rules());
+    expect([...s.yaku].sort()).toEqual(['pinfu', 'tanyao']);
+    expect(s.han).toBe(2);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(2000);
+  });
 });
 
 describe('summarize — ドラ', () => {
@@ -415,6 +431,17 @@ describe('summarize — 二盃口オフ時は同じ形を一盃口として数�
     expect(s.fu).toBe(25);
     expect(s.points).toBe(3200);
   });
+
+  it('二盃口オフ：score() の結果も一盃口で数える（3翻30符 子ロン 30×2^5×4=3840→3900、内訳は一盃口1翻）', () => {
+    const res = score(make(), tbl(), ctx({ seatWind: 'south', win: 'ron' }), rules({ enabledYaku: { ryanpeikou: false } }));
+    expect(res.totalHan).toBe(3);
+    expect(res.totalFu).toBe(30);
+    expect(res.rank).toBe('normal');
+    expect(res.payments).toEqual({ ron: 3900, total: 3900 });
+    expect(res.scoreText).toBe('子ロン 3900点');
+    expect(res.items.find((i) => i.id === 'yaku-iipeikou')?.value).toBe(1);
+    expect(res.items.some((i) => i.id === 'yaku-ryanpeikou')).toBe(false);
+  });
 });
 
 describe('summarize — ダブルリーチオフ時はリーチとして数える（bug-16・scoring-rules §1.1）', () => {
@@ -485,5 +512,16 @@ describe('summarize — ダブルリーチオフ時はリーチとして数え�
 
   it('リーチ棒の判定（riichiActive）はダブルリーチの手で立ったまま（役のオン/オフを見ない）', () => {
     expect(riichiActive(dbl())).toBe(true);
+  });
+
+  it('ダブルリーチオフ：score() の結果もリーチで数える（2翻30符 子ロン 30×2^4×4=1920→2000、内訳はリーチ1翻）', () => {
+    const res = score(make(), tbl(), dbl(), rules({ enabledYaku: { 'double-riichi': false } }));
+    expect(res.totalHan).toBe(2);
+    expect(res.totalFu).toBe(30);
+    expect(res.rank).toBe('normal');
+    expect(res.payments).toEqual({ ron: 2000, total: 2000 });
+    expect(res.scoreText).toBe('子ロン 2000点');
+    expect(res.items.find((i) => i.id === 'yaku-riichi')?.value).toBe(1);
+    expect(res.items.some((i) => i.id === 'yaku-double-riichi')).toBe(false);
   });
 });
