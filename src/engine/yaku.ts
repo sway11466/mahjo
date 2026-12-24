@@ -18,7 +18,8 @@ import { isMenzen, isCompletedByRon } from './hand.ts';
  * scoring-rules.md §1 が翻・成立条件の正。純粋関数（乱数・DOMなし）。
  *
  * - 門前/副露で喰い下がり・門前限定を切り替える（翻は yaku-table が持つ）。
- * - 排他：double-riichi 成立時 riichi を出さない／ryanpeikou 成立時 iipeikou を出さない／
+ * - 排他：double-riichi が残れば riichi を出さない／ryanpeikou が残れば iipeikou を出さない
+ *   （検出は両方積み、finalize が畳む）／
  *   上位役満（十三面・四暗刻単騎・純正九蓮・大四喜）は下位の代わりに出す。
  * - 仕上げの順は enabledYaku 除外 → 上位役の置換 → 役満抑制（finalize）。オフ除外を先に
  *   行うことで、オフの上位役が下位役・通常役を消して手全体が役なしになるのを防ぐ。
