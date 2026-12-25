@@ -125,14 +125,14 @@ describe('MainScreen — リーチ脇の状況バッジ（feature-8）', () => {
   it('ダブルリーチの出題では「第一打」バッジが出る', () => {
     renderWithSeed(15);
     fireEvent.click(screen.getByRole('button', { name: 'はじめる' }));
-    expect(screen.getByText('リーチ')).toBeInTheDocument();
+    expect(screen.getByText('リーチ')).toBeVisible();
     expect(screen.getByText('第一打')).toBeInTheDocument();
   });
 
   it('素のリーチでは「第一打」バッジは出ない', () => {
     renderWithSeed(10);
     fireEvent.click(screen.getByRole('button', { name: 'はじめる' }));
-    expect(screen.getByText('リーチ')).toBeInTheDocument();
+    expect(screen.getByText('リーチ')).toBeVisible();
     expect(screen.queryByText('第一打')).toBeNull();
   });
 });
