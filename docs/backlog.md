@@ -4,7 +4,7 @@
 
 ## index
 
-次回採番: bug=17 / feature=23 / refactoring=20
+次回採番: bug=19 / feature=23 / refactoring=20
 
 項目（バグ bug / 機能追加 feature / リファクタリング refactoring）を追加するときは、該当カテゴリの採番を +1 して ID を継ぐ。完了した項目は本書から削除し、番号は再利用しない（過去の使用済み番号は `git log -p -- docs/backlog.md | grep -oE '(feature|refactoring)-[0-9]+' | sort -u` で確認できる）。状態は「本書に載っていれば未完了／消えていれば完了」で表す（状態列は持たない）。優先度は各エントリ見出しに 高（設計の背骨に関わる）／中／低（飾り・潜在）で記す。
 
@@ -48,6 +48,20 @@
 - 背景：オーナーの認識では、学習が進むと新しい難易度の役が「解放」される、という機能は無く、作る予定も無い（2026-12-19 に確認）。ところが、仕様書とコードには解放の話が残っている。(a) [session.md](spec/session.md) の結果画面の説明は「難易度帯の解放を知らせ、『もう1セッション／ホームへ』を出す」と書く。実際の結果画面は、正解数と「もう一度」「スタートへ」だけ。(b) [generation.md](spec/generation.md) は「解放帯」を前提に出題の難易度を説明している。(c) 出題を作るコード（`src/engine/generate.ts`）に、学習の進み具合から「解放されている区分」を求める処理（`unlockedBands`）がある。昔の構想が残っているだけなのか、実際に進み具合で出題が変わっているのかは、分かっていない。2026-12-18 の自動タスクが (a) を文書と画面のコードの食い違いとして見つけた。動かしての確認はしていない。
 - 対応：まず調査（自動タスクでは直さない）。(1) 学習の進み具合で、出る役が実際に変わるかを確かめる（コードを追う、または進み具合の違うデータで出題を作って比べる）。(2) 変わるなら、それを残すか外すかをオーナーが決める。(3) 変わらない、または外すと決めたなら、仕様書（session.md・generation.md ほか）から解放の記述を外し、使われないコードを消す。結果画面の説明は、今の画面（正解数と「もう一度」「スタートへ」）に合わせる。
 - 該当：`docs/spec/session.md` の結果画面の説明、`docs/spec/generation.md`、`src/engine/generate.ts` の `unlockedBands`、`src/ui/main/MainScreen.tsx` の結果画面。
+
+### bug-17
+
+**りんの解説に、符のセリフが無い**（優先度：中）
+- 背景：回答後の解説は、キャラが役 → ドラ → 符の順に1つずつ説明する（符は点数モードだけ。[screens.md §3](design/screens.md)）。まおのデータ（`src/characters/mao/index.ts` の `explain`）には符の説明文が9つある（`fu:base`・`fu:menzen-ron`・`fu:tsumo`・`fu:wait`・`fu:pair`・`fu:meld`・`fu:kuipinfu`・`fu:chiitoi`・`fu:total`）。りんのデータ（`src/characters/rin/index.ts` の `explain`）には1つも無く、りんのセリフ doc（`character-rin-script.md` §3）にも符の節が無い。説明文の無い項目は飛ばす作り（`src/session/view-state.ts` の `buildExplainSteps`）なので、りんで点数モードを遊ぶと、解説に符の段が1つも出ないと読める。2026-12-24 の自動タスクがコードを読んで見つけた。画面では確かめていない。
+- 対応：(1) 画面で、りんの点数モードの解説に符の段が出ないことを確かめる。(2) りんの声で符の説明文9つを書き、セリフ doc §3 とキャラデータに足す（文面の採否はオーナー）。(3) 解説のセリフの網羅のテスト（`src/characters/characters.test.ts`）の対象に `fu:*` を加える。
+- 該当：`src/characters/rin/index.ts` の `explain`、`docs/characters/rin/character-rin-script.md` §3、`src/characters/characters.test.ts`。
+
+### bug-18
+
+**解説のドラの段で、ドラ表示牌が光らない**（優先度：低）
+- 背景：[screens.md §3](design/screens.md) の「ハイライト連携」は、解説のステップが光らせる画面要素に「ドラ表示牌」を挙げている。型（`src/types/highlight.ts` の `doraIndicator`・`uraDoraIndicator`）と、受ける側（`src/ui/main/highlights.ts`、`src/ui/main/board/BoardInfo.tsx`）はある。ところが、出す側（`src/engine/score.ts` のドラと裏ドラの項目）が光らせる対象に入れるのは手牌の中のドラ牌だけで、表示牌を指す対象はどこからも出ない。2026-12-24 の自動タスクがコードを読んで見つけた。画面では確かめていない。
+- 対応：自動で修正。ドラの項目の光らせる対象に、手牌の中のドラ牌に加えて、そのドラを指したドラ表示牌（`doraIndicator`。何番目かは `Table.doraIndicators` の並び）を入れる。裏ドラの項目も同じ（`uraDoraIndicator`）。手牌に当たりの無い表示牌は入れない。赤ドラの項目は変えない。
+- 該当：`src/engine/score.ts` のドラの項目を作る所（`doraTileTargets`）、`src/engine/score.test.ts`。
 
 ## 機能追加
 
