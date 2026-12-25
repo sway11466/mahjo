@@ -56,13 +56,6 @@
 - 対応：(1) 画面で、りんの点数モードの解説に符の段が出ないことを確かめる。(2) りんの声で符の説明文9つを書き、セリフ doc §3 とキャラデータに足す（文面の採否はオーナー）。(3) 解説のセリフの網羅のテスト（`src/characters/characters.test.ts`）の対象に `fu:*` を加える。
 - 該当：`src/characters/rin/index.ts` の `explain`、`docs/characters/rin/character-rin-script.md` §3、`src/characters/characters.test.ts`。
 
-### bug-18
-
-**解説のドラの段で、ドラ表示牌が光らない**（優先度：低）
-- 背景：[screens.md §3](design/screens.md) の「ハイライト連携」は、解説のステップが光らせる画面要素に「ドラ表示牌」を挙げている。型（`src/types/highlight.ts` の `doraIndicator`・`uraDoraIndicator`）と、受ける側（`src/ui/main/highlights.ts`、`src/ui/main/board/BoardInfo.tsx`）はある。ところが、出す側（`src/engine/score.ts` のドラと裏ドラの項目）が光らせる対象に入れるのは手牌の中のドラ牌だけで、表示牌を指す対象はどこからも出ない。2026-12-24 の自動タスクがコードを読んで見つけた。画面では確かめていない。
-- 対応：自動で修正。ドラの項目の光らせる対象に、手牌の中のドラ牌に加えて、そのドラを指したドラ表示牌（`doraIndicator`。何番目かは `Table.doraIndicators` の並び）を入れる。裏ドラの項目も同じ（`uraDoraIndicator`）。手牌に当たりの無い表示牌は入れない。赤ドラの項目は変えない。
-- 該当：`src/engine/score.ts` のドラの項目を作る所（`doraTileTargets`）、`src/engine/score.test.ts`。
-
 ## 機能追加
 
 実装済みコードに足す機能。採番は本書冒頭「index」。各エントリは 背景／対応／該当 で記す。

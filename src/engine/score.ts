@@ -359,11 +359,13 @@ function yakuItems(
 function doraItems(dora: DoraBreakdown, hand: Hand, table: Table): ScoreItem[] {
   const items: ScoreItem[] = [];
   if (dora.dora > 0) {
-    items.push(doraItem('dora', 'dora', 'ドラ', dora.dora, doraTileTargets(hand, table.doraIndicators)));
+    items.push(doraItem('dora', 'dora', 'ドラ', dora.dora, doraTileTargets(hand, table.doraIndicators, 'doraIndicator')));
   }
   if (dora.aka > 0) items.push(doraItem('aka', 'aka-dora', '赤ドラ', dora.aka, redTargets(hand)));
   if (dora.ura > 0) {
-    items.push(doraItem('ura', 'ura-dora', '裏ドラ', dora.ura, doraTileTargets(hand, table.uraDoraIndicators ?? [])));
+    items.push(
+      doraItem('ura', 'ura-dora', '裏ドラ', dora.ura, doraTileTargets(hand, table.uraDoraIndicators ?? [], 'uraDoraIndicator')),
+    );
   }
   return items;
 }
@@ -378,12 +380,26 @@ function doraItem(
   return { id, explainKey, category: 'dora', label, value, description: '', highlightTargets };
 }
 
-/** ドラ表示牌が指すドラ牌を手牌中から拾い、その牌へのハイライト対象を返す */
-function doraTileTargets(hand: Hand, indicators: Tile[]): HighlightTarget[] {
-  const kinds = new Set(indicators.map(doraKind));
-  return allHandTiles(hand)
+/**
+ * ドラ表示牌が指すドラ牌を手牌中から拾い、その牌と、そのドラを指した表示牌へのハイライト対象を返す。
+ * 表示牌の index は indicators（Table.doraIndicators / uraDoraIndicators）の並び。手牌に当たりの無い表示牌は入れない。
+ */
+function doraTileTargets(
+  hand: Hand,
+  indicators: Tile[],
+  indicatorKind: 'doraIndicator' | 'uraDoraIndicator',
+): HighlightTarget[] {
+  const tiles = allHandTiles(hand);
+  const doraKinds = indicators.map(doraKind);
+  const kinds = new Set(doraKinds);
+  const handKinds = new Set(tiles.map(tileKind));
+  const tileTargets: HighlightTarget[] = tiles
     .filter((t) => kinds.has(tileKind(t)))
     .map((t) => ({ kind: 'tile', tileId: t.id }));
+  const indicatorTargets: HighlightTarget[] = doraKinds.flatMap((dk, index) =>
+    handKinds.has(dk) ? [{ kind: indicatorKind, index }] : [],
+  );
+  return [...tileTargets, ...indicatorTargets];
 }
 
 function redTargets(hand: Hand): HighlightTarget[] {

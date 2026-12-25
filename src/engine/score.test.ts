@@ -287,6 +287,56 @@ describe('score — ScoreResult 完全形', () => {
     expect(res.hasYaku).toBe(false);
     expect(res.payments.total).toBe(0);
   });
+
+  // bug-18：解説のドラの段は、手牌のドラ牌に加えて、そのドラを指した表示牌も光らせる（screens.md §3 ハイライト連携）。
+  // 表示牌の番号は Table.doraIndicators / uraDoraIndicators の並び。手牌に当たりの無い表示牌は入れない。
+  describe('ドラの項目のハイライト対象に表示牌が入る（bug-18）', () => {
+    // 234567m 345p 67s 55s、8s ロン。リーチ。
+    // ドラ表示牌 [1s, 2p]：1s→2s は手に無い／2p→3p は手に1枚。
+    // 裏ドラ表示牌 [3m, 東]：3m→4m は手に1枚／東→南 は手に無い。
+    const make = () => {
+      const t = mk();
+      const p3 = t.p(3);
+      const m4 = t.m(4);
+      const h = hand(
+        [t.m(2), t.m(3), m4, t.m(5), t.m(6), t.m(7), p3, t.p(4), t.p(5), t.s(6), t.s(7), t.s(5), t.s(5)],
+        t.s(8),
+      );
+      const table = tbl({
+        doraIndicators: [suited('sou', 1), suited('pin', 2)],
+        uraDoraIndicators: [suited('man', 3), honorTile('east')],
+      });
+      return { res: score(h, table, ctx({ win: 'ron', riichi: true }), rules()), p3, m4 };
+    };
+
+    it('ドラの項目：手牌のドラ牌と、当たりのあったドラ表示牌（2番目）だけを指す', () => {
+      const { res, p3 } = make();
+      const targets = res.items.find((i) => i.id === 'dora')!.highlightTargets;
+      expect(targets).toContainEqual({ kind: 'tile', tileId: p3.id });
+      expect(targets).toContainEqual({ kind: 'doraIndicator', index: 1 });
+      expect(targets.filter((x) => x.kind !== 'tile')).toEqual([{ kind: 'doraIndicator', index: 1 }]);
+    });
+
+    it('裏ドラの項目：手牌の裏ドラ牌と、当たりのあった裏ドラ表示牌（1番目）だけを指す', () => {
+      const { res, m4 } = make();
+      const targets = res.items.find((i) => i.id === 'ura')!.highlightTargets;
+      expect(targets).toContainEqual({ kind: 'tile', tileId: m4.id });
+      expect(targets).toContainEqual({ kind: 'uraDoraIndicator', index: 0 });
+      expect(targets.filter((x) => x.kind !== 'tile')).toEqual([{ kind: 'uraDoraIndicator', index: 0 }]);
+    });
+
+    it('赤ドラの項目は牌だけを指す（表示牌は入れない）', () => {
+      const t = mk();
+      const base = t.p(5);
+      const red5p: Tile = base.kind === 'suited' ? { ...base, red: true } : base;
+      const h = hand(
+        [t.m(2), t.m(3), t.m(4), t.m(5), t.m(6), t.m(7), t.p(3), t.p(4), red5p, t.s(6), t.s(7), t.s(5), t.s(5)],
+        t.s(8),
+      );
+      const res = score(h, tbl({ doraIndicators: [suited('pin', 2)] }), ctx({ win: 'ron' }), rules());
+      expect(res.items.find((i) => i.id === 'aka')!.highlightTargets).toEqual([{ kind: 'tile', tileId: red5p.id }]);
+    });
+  });
 });
 
 describe('score — 役満', () => {
