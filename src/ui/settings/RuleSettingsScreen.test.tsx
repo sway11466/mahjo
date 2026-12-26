@@ -46,6 +46,17 @@ describe('RuleSettingsScreen', () => {
     expect(screen.getByRole('switch', { name: '後付け' })).toBeDisabled();
   });
 
+  it('出題する役のスイッチ（断幺九）を押すと、その役だけオフにした enabledYaku で onChange する', () => {
+    // enabledYaku は疎マップ＝オフにした役だけ false を持つ（storage.md §5・scoring-rules §5）。
+    let next: RuleSettings | null = null;
+    renderScreen(defaultRuleSettings(), (r) => (next = r));
+    const tanyao = screen.getByRole('switch', { name: yakuDisplayName(YAKU_TABLE.tanyao) });
+    expect(tanyao).toBeChecked(); // 既定は全役オン
+    fireEvent.click(tanyao);
+    expect(next).not.toBeNull();
+    expect(next!.enabledYaku).toEqual({ tanyao: false });
+  });
+
   it('出題する役を全オフにはできない（最後のシード役トグルは無効）', () => {
     const seeds = seedIds();
     // 先頭シード役だけ残し、他のシード役を全オフにする。

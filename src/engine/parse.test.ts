@@ -39,6 +39,11 @@ describe('parse — 標準形の構造', () => {
     ['ryanmen', (t: ReturnType<typeof mk>) => ({ wait: [t.s(4), t.s(5)] as Tile[], win: t.s(6) })],
     ['kanchan', (t: ReturnType<typeof mk>) => ({ wait: [t.s(4), t.s(6)] as Tile[], win: t.s(5) })],
     ['penchan', (t: ReturnType<typeof mk>) => ({ wait: [t.s(1), t.s(2)] as Tile[], win: t.s(3) })],
+    // 端の牌がからむ順子（scoring-rules §2 待ち：辺張は +2、両面は +0 なので取り違えると符がずれる）。
+    // 89s の 7s 待ちは辺張。23s の 1s あがり・78s の 9s あがりは、それぞれ 1-4s・6-9s の両面の片側。
+    ['penchan', (t: ReturnType<typeof mk>) => ({ wait: [t.s(8), t.s(9)] as Tile[], win: t.s(7) })],
+    ['ryanmen', (t: ReturnType<typeof mk>) => ({ wait: [t.s(2), t.s(3)] as Tile[], win: t.s(1) })],
+    ['ryanmen', (t: ReturnType<typeof mk>) => ({ wait: [t.s(7), t.s(8)] as Tile[], win: t.s(9) })],
   ])('順子の待ちを判定する: %s', (expected, makeWait) => {
     const t = mk();
     const { wait, win } = makeWait(t);
@@ -101,6 +106,22 @@ describe('parse — 高点法（複数解釈の列挙）', () => {
     const ds = standard(parse(hand(concealed, win)));
     expect(ds).toHaveLength(2);
     expect(new Set(ds.map((d) => d.wait))).toEqual(new Set(['ryanmen', 'shanpon']));
+  });
+
+  it('あがり牌が雀頭にも順子にも入る手は、単騎と両面の両方を出す', () => {
+    const t = mk();
+    // 234m 567m 234p ＋ 4566s、上がり 6s。面子の形は同じ（456s＋66s）でも、6s が雀頭を作ったなら単騎、
+    // 順子を作ったなら両面。待ちで符と平和が変わるので、両方を列挙する（scoring-rules §4）。
+    const concealed = [
+      t.m(2), t.m(3), t.m(4),
+      t.m(5), t.m(6), t.m(7),
+      t.p(2), t.p(3), t.p(4),
+      t.s(4), t.s(5), t.s(6), t.s(6),
+    ];
+    const win = t.s(6);
+    const ds = standard(parse(hand(concealed, win)));
+    expect(ds).toHaveLength(2);
+    expect(new Set(ds.map((d) => d.wait))).toEqual(new Set(['tanki', 'ryanmen']));
   });
 });
 

@@ -197,6 +197,36 @@ describe('storage — 欠けたフィールドの補完', () => {
       rin: { correctTotal: 0, correctByMode: {} },
     });
   });
+
+  it('progress の型違い（数値でない correctTotal・オブジェクトでない correctByMode・キャラごと不正）は既定で埋まる', () => {
+    // 読込は常に妥当な完全形を返す（storage.md §5）。キャラの既定は { correctTotal: 0, correctByMode: {} }（§2）。
+    const s = createStorage(
+      memoryBackend({
+        [STORAGE_KEYS.progress]: envelope({
+          mao: { correctTotal: 'x', correctByMode: 'y' },
+          rin: 5,
+        }),
+      }),
+    );
+    expect(s.loadProgress()).toEqual({
+      mao: { correctTotal: 0, correctByMode: {} },
+      rin: { correctTotal: 0, correctByMode: {} },
+    });
+  });
+
+  it('appSettings の不正な型は既定で埋まる', () => {
+    const s = createStorage(
+      memoryBackend({
+        [STORAGE_KEYS.app]: envelope({
+          selectedCharacterId: 5,
+          playerName: 1,
+          se: 'no',
+          randomTileOrder: 'yes',
+        }),
+      }),
+    );
+    expect(s.loadAppSettings()).toEqual(defaultAppSettings());
+  });
 });
 
 describe('storage — 間違い履歴（mahjo:misses）', () => {
@@ -264,6 +294,27 @@ describe('storage — 間違い履歴（mahjo:misses）', () => {
     expect(s.loadMisses()).toEqual({ mao: { yaku: [good] } });
   });
 
+  it('場・あがり方・牌の形が壊れたレコードも捨て、正しいレコードは残す', () => {
+    const good = missRecord();
+    const later = missRecord({ at: '2026-07-05T01:00:00.000Z' });
+    const s = createStorage(
+      memoryBackend({
+        [STORAGE_KEYS.misses]: envelope({
+          mao: {
+            score: [
+              { ...good, table: { roundWind: 'east' } }, // doraIndicators が無い＝捨てる
+              good,
+              { ...good, winContext: { ...good.winContext, win: 'chombo' } }, // ツモでもロンでもない＝捨てる
+              { ...good, hand: { ...good.hand, winningTile: { ...good.hand.winningTile, id: '4' } } }, // 牌の id が文字列＝捨てる
+              later,
+            ],
+          },
+        }),
+      }),
+    );
+    expect(s.loadMisses()).toEqual({ mao: { score: [good, later] } });
+  });
+
   it('上限（MISS_HISTORY_CAP）超えの保存データは直近だけ残して丸める', () => {
     const records = Array.from({ length: MISS_HISTORY_CAP + 10 }, (_unused, i) =>
       missRecord({ at: `t${i}` }),
@@ -310,5 +361,44 @@ describe('storage — 書込失敗でも落ちない', () => {
     };
     const s = createStorage(backend);
     expect(s.loadRules()).toEqual(defaultRuleSettings());
+  });
+});
+
+describe('storage — 保存領域へのアクセス自体が拒否される（bug-9）', () => {
+  // localStorage に触っただけで投げるブラウザ設定を再現（globalThis.localStorage の取得が投げる）。
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get: () => {
+        throw new Error('SecurityError');
+      },
+    });
+  });
+
+  afterEach(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it('createStorage() が例外を出さない', () => {
+    expect(() => createStorage()).not.toThrow();
+  });
+
+  it('読み込みは既定値を返す', () => {
+    const s = createStorage();
+    expect(s.loadRules()).toEqual(defaultRuleSettings());
+    expect(s.loadAppSettings()).toEqual(defaultAppSettings());
+    expect(s.loadProgress()).toEqual(defaultProgressByCharacter());
+    expect(s.loadMisses()).toEqual(defaultMissHistory());
+  });
+
+  it('書き込みは例外を出さない', () => {
+    const s = createStorage();
+    expect(() => s.saveRules(defaultRuleSettings())).not.toThrow();
+    expect(() => s.saveAppSettings(defaultAppSettings())).not.toThrow();
+    expect(() => s.saveProgress(defaultProgressByCharacter())).not.toThrow();
+    expect(() => s.saveMisses(defaultMissHistory())).not.toThrow();
   });
 });

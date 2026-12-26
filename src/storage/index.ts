@@ -31,7 +31,28 @@ export const STORAGE_KEYS = {
   misses: 'mahjo:misses',
 } as const;
 
-export function createStorage(backend: StorageBackend = globalThis.localStorage) {
+/** 何も保存しない保存先：読込はキー無し（＝既定値）、書込は何もしない（storage.md §5）。 */
+const nullBackend: StorageBackend = {
+  getItem: () => null,
+  setItem: () => {},
+  removeItem: () => {},
+};
+
+/**
+ * 既定の保存先（globalThis.localStorage）。保存領域へのアクセスを拒否する設定では
+ * 触っただけで投げるので、例外を ui へ漏らさず nullBackend に替える（storage.md §5）。
+ */
+function defaultBackend(): StorageBackend {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    console.warn('[storage] localStorage にアクセスできません。保存せずに続行します。');
+    return nullBackend;
+  }
+}
+
+export function createStorage(backendArg?: StorageBackend) {
+  const backend = backendArg ?? defaultBackend();
   return {
     loadRules: (): RuleSettings =>
       read(backend, STORAGE_KEYS.rules, validateRuleSettings, defaultRuleSettings),

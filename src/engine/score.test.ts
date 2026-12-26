@@ -86,6 +86,22 @@ describe('summarize — 高点法（翻最大の解釈を採用）', () => {
     expect(s.yaku).not.toContain('chiitoitsu'); // 七対子解釈(9翻)は採られない
     expect(s.yaku).not.toContain('iipeikou');
   });
+
+  it('単騎でなく両面（平和）の解釈を採る', () => {
+    const t = mk();
+    // 234m 567m 234p 4566s、6s ロン。子（東場・南家）、ドラなし。6s は雀頭（単騎）にも順子（両面）にも入る。
+    // 単騎：断幺九1翻、符＝副底20＋門前ロン10＋単騎2＝32→40符。子ロン 40×2^3×4=1280→1300。
+    // 両面：平和1＋断幺九1＝2翻、平和ロン30符。子ロン 30×2^4×4=1920→2000。高い両面を採る（scoring-rules §2・§3・§4）。
+    const h = hand(
+      [t.m(2), t.m(3), t.m(4), t.m(5), t.m(6), t.m(7), t.p(2), t.p(3), t.p(4), t.s(4), t.s(5), t.s(6), t.s(6)],
+      t.s(6),
+    );
+    const s = summarize(h, tbl(), ctx({ seatWind: 'south', win: 'ron' }), rules());
+    expect([...s.yaku].sort()).toEqual(['pinfu', 'tanyao']);
+    expect(s.han).toBe(2);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(2000);
+  });
 });
 
 describe('summarize — ドラ', () => {
@@ -163,7 +179,7 @@ describe('summarize — ドラ', () => {
   });
 });
 
-import { score, scorePoints } from './score.ts';
+import { score, scorePoints, riichiActive } from './score.ts';
 import type { RuleSettings } from '../types/index.ts';
 
 describe('score — 点数・配分・満貫境界（scorePoints）', () => {
@@ -180,6 +196,9 @@ describe('score — 点数・配分・満貫境界（scorePoints）', () => {
     ['3翻60符 子ロン（切り上げ無）', 3, 60, false, 'ron', {}, 7700, 'normal'],
     ['3翻60符 親ロン（切り上げ無）', 3, 60, true, 'ron', {}, 11600, 'normal'],
     ['3翻60符 切り上げ満貫オン', 3, 60, false, 'ron', { kiriageMangan: true }, 8000, 'mangan'],
+    // 切り上げ満貫オンの親（scoring-rules §3.1 満貫の親列＝12000、§3.2-5 で 4翻30符・3翻60符も満貫扱い）
+    ['4翻30符 親ロン 切り上げ満貫オン', 4, 30, true, 'ron', { kiriageMangan: true }, 12000, 'mangan'],
+    ['3翻60符 親ロン 切り上げ満貫オン', 3, 60, true, 'ron', { kiriageMangan: true }, 12000, 'mangan'],
     ['5翻は満貫', 5, 30, false, 'ron', {}, 8000, 'mangan'],
     ['6翻は跳満', 6, 30, false, 'ron', {}, 12000, 'haneman'],
     ['7翻は跳満（区分の上端）', 7, 30, false, 'ron', {}, 12000, 'haneman'],
@@ -268,6 +287,56 @@ describe('score — ScoreResult 完全形', () => {
     expect(res.hasYaku).toBe(false);
     expect(res.payments.total).toBe(0);
   });
+
+  // bug-18：解説のドラの段は、手牌のドラ牌に加えて、そのドラを指した表示牌も光らせる（screens.md §3 ハイライト連携）。
+  // 表示牌の番号は Table.doraIndicators / uraDoraIndicators の並び。手牌に当たりの無い表示牌は入れない。
+  describe('ドラの項目のハイライト対象に表示牌が入る（bug-18）', () => {
+    // 234567m 345p 67s 55s、8s ロン。リーチ。
+    // ドラ表示牌 [1s, 2p]：1s→2s は手に無い／2p→3p は手に1枚。
+    // 裏ドラ表示牌 [3m, 東]：3m→4m は手に1枚／東→南 は手に無い。
+    const make = () => {
+      const t = mk();
+      const p3 = t.p(3);
+      const m4 = t.m(4);
+      const h = hand(
+        [t.m(2), t.m(3), m4, t.m(5), t.m(6), t.m(7), p3, t.p(4), t.p(5), t.s(6), t.s(7), t.s(5), t.s(5)],
+        t.s(8),
+      );
+      const table = tbl({
+        doraIndicators: [suited('sou', 1), suited('pin', 2)],
+        uraDoraIndicators: [suited('man', 3), honorTile('east')],
+      });
+      return { res: score(h, table, ctx({ win: 'ron', riichi: true }), rules()), p3, m4 };
+    };
+
+    it('ドラの項目：手牌のドラ牌と、当たりのあったドラ表示牌（2番目）だけを指す', () => {
+      const { res, p3 } = make();
+      const targets = res.items.find((i) => i.id === 'dora')!.highlightTargets;
+      expect(targets).toContainEqual({ kind: 'tile', tileId: p3.id });
+      expect(targets).toContainEqual({ kind: 'doraIndicator', index: 1 });
+      expect(targets.filter((x) => x.kind !== 'tile')).toEqual([{ kind: 'doraIndicator', index: 1 }]);
+    });
+
+    it('裏ドラの項目：手牌の裏ドラ牌と、当たりのあった裏ドラ表示牌（1番目）だけを指す', () => {
+      const { res, m4 } = make();
+      const targets = res.items.find((i) => i.id === 'ura')!.highlightTargets;
+      expect(targets).toContainEqual({ kind: 'tile', tileId: m4.id });
+      expect(targets).toContainEqual({ kind: 'uraDoraIndicator', index: 0 });
+      expect(targets.filter((x) => x.kind !== 'tile')).toEqual([{ kind: 'uraDoraIndicator', index: 0 }]);
+    });
+
+    it('赤ドラの項目は牌だけを指す（表示牌は入れない）', () => {
+      const t = mk();
+      const base = t.p(5);
+      const red5p: Tile = base.kind === 'suited' ? { ...base, red: true } : base;
+      const h = hand(
+        [t.m(2), t.m(3), t.m(4), t.m(5), t.m(6), t.m(7), t.p(3), t.p(4), red5p, t.s(6), t.s(7), t.s(5), t.s(5)],
+        t.s(8),
+      );
+      const res = score(h, tbl({ doraIndicators: [suited('pin', 2)] }), ctx({ win: 'ron' }), rules());
+      expect(res.items.find((i) => i.id === 'aka')!.highlightTargets).toEqual([{ kind: 'tile', tileId: red5p.id }]);
+    });
+  });
 });
 
 describe('score — 役満', () => {
@@ -283,6 +352,27 @@ describe('score — 役満', () => {
     expect(res.payments.total).toBe(32000);
     expect(res.items.some((i) => i.label === '四暗刻（スーアンコー）')).toBe(true);
     expect(res.items.some((i) => i.category === 'dora')).toBe(false); // 役満はドラを点に乗せない
+  });
+
+  it('四暗刻の形のロン（双碰待ち）は役満にならず、対々和＋三暗刻＝4翻50符 満貫8000', () => {
+    const t = mk();
+    // 111m 222p 333s 99m 55p、9m ロン（子・ドラなし）。ロンで完成した 999m は明刻＝暗刻は3つ（scoring-rules §1.1 三暗刻／§1.2 四暗刻）。
+    // 翻：対々和2＋三暗刻2＝4翻。
+    // 符：副底20＋門前ロン10＋111m 么九暗刻8＋222p 中張暗刻4＋333s 中張暗刻4＋999m 么九明刻4＋双碰0＋雀頭0＝50符（§2）。
+    // 点：基本点 50×2^6=3200 ≥ 2000 → 満貫、子ロン 8000（§3.1・§3.2-5）。
+    const h = hand(
+      [t.m(1), t.m(1), t.m(1), t.p(2), t.p(2), t.p(2), t.s(3), t.s(3), t.s(3), t.m(9), t.m(9), t.p(5), t.p(5)],
+      t.m(9),
+    );
+    const res = score(h, tbl(), ctx({ win: 'ron', seatWind: 'south' }), rules());
+    expect(res.yakuman).toBe(false);
+    expect(res.items.filter((i) => i.category === 'yaku').map((i) => i.label).sort()).toEqual(
+      ['三暗刻（サンアンコー）', '対々和（トイトイ）'].sort(),
+    );
+    expect(res.totalHan).toBe(4);
+    expect(res.totalFu).toBe(50);
+    expect(res.rank).toBe('mangan');
+    expect(res.payments.total).toBe(8000);
   });
 
   it('ダブル役満トグル：四暗刻単騎はオフ32000・オン64000', () => {
@@ -335,5 +425,153 @@ describe('score — 役満', () => {
     };
     expect(score(make(), tbl(), ctx({ win: 'ron' }), rules({ doubleYakuman: false })).payments.total).toBe(32000);
     expect(score(make(), tbl(), ctx({ win: 'ron' }), rules({ doubleYakuman: true })).payments.total).toBe(64000);
+  });
+
+  it('ダブル役満トグル：大三元＋字一色（役満の複合）はオフ32000・オン64000', () => {
+    // 白をポン（副露）にして四暗刻・四暗刻単騎と複合させない＝大三元＋字一色の2つだけ。
+    // 風の刻子は西だけ＝小四喜・大四喜も付かない。オフは単一役満どまり、オンは各役満を加算（scoring-rules §1.2 複合の扱い）。
+    const make = () => {
+      const t = mk();
+      return hand(
+        [t.z('hatsu'), t.z('hatsu'), t.z('hatsu'), t.z('chun'), t.z('chun'), t.z('chun'), t.z('west'), t.z('west'), t.z('west'), t.z('north')],
+        t.z('north'),
+        [{ type: 'kotsu', tiles: [t.z('haku'), t.z('haku'), t.z('haku')], open: true }],
+      );
+    };
+    expect(score(make(), tbl(), ctx({ win: 'ron' }), rules({ doubleYakuman: false })).payments.total).toBe(32000);
+    expect(score(make(), tbl(), ctx({ win: 'ron' }), rules({ doubleYakuman: true })).payments.total).toBe(64000);
+  });
+});
+
+describe('summarize — 二盃口オフ時は同じ形を一盃口として数える（bug-10・scoring-rules §1.1）', () => {
+  // 223344m 556677p 88s（2m ロン・両面）。二盃口形・平和・断幺九。子のロン、ドラなし。
+  // 七対子（2翻25符）にも取れるので、高点法（scoring-rules §4）でどちらの解釈が勝つかも込みで計算する。
+  const make = () => {
+    const t = mk();
+    return hand(
+      [t.m(2), t.m(3), t.m(3), t.m(4), t.m(4), t.p(5), t.p(5), t.p(6), t.p(6), t.p(7), t.p(7), t.s(8), t.s(8)],
+      t.m(2),
+    );
+  };
+  const run = (enabledYaku: RuleSettings['enabledYaku']) =>
+    summarize(make(), tbl(), ctx({ seatWind: 'south', win: 'ron' }), rules({ enabledYaku }));
+
+  it('二盃口オン：二盃口だけが付く（平和1＋断幺九1＋二盃口3＝5翻・満貫 子ロン8000）', () => {
+    const s = run({});
+    expect(s.yaku).toEqual(expect.arrayContaining(['pinfu', 'tanyao', 'ryanpeikou']));
+    expect(s.yaku).not.toContain('iipeikou');
+    expect(s.han).toBe(5);
+    expect(s.points).toBe(8000);
+  });
+
+  it('二盃口オフ：一盃口が付く（平和1＋断幺九1＋一盃口1＝3翻30符 子ロン 30×2^5×4=3840→3900。七対子解釈3翻25符=3200より高い）', () => {
+    const s = run({ ryanpeikou: false });
+    expect([...s.yaku].sort()).toEqual(['iipeikou', 'pinfu', 'tanyao']);
+    expect(s.han).toBe(3);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(3900);
+  });
+
+  it('二盃口・一盃口ともオフ：どちらも付かない（平和＋断幺九2翻30符=2000より 七対子＋断幺九3翻25符 子ロン 25×2^5×4=3200）', () => {
+    const s = run({ ryanpeikou: false, iipeikou: false });
+    expect(s.yaku).not.toContain('ryanpeikou');
+    expect(s.yaku).not.toContain('iipeikou');
+    expect([...s.yaku].sort()).toEqual(['chiitoitsu', 'tanyao']);
+    expect(s.han).toBe(3);
+    expect(s.fu).toBe(25);
+    expect(s.points).toBe(3200);
+  });
+
+  it('二盃口オフ：score() の結果も一盃口で数える（3翻30符 子ロン 30×2^5×4=3840→3900、内訳は一盃口1翻）', () => {
+    const res = score(make(), tbl(), ctx({ seatWind: 'south', win: 'ron' }), rules({ enabledYaku: { ryanpeikou: false } }));
+    expect(res.totalHan).toBe(3);
+    expect(res.totalFu).toBe(30);
+    expect(res.rank).toBe('normal');
+    expect(res.payments).toEqual({ ron: 3900, total: 3900 });
+    expect(res.scoreText).toBe('子ロン 3900点');
+    expect(res.items.find((i) => i.id === 'yaku-iipeikou')?.value).toBe(1);
+    expect(res.items.some((i) => i.id === 'yaku-ryanpeikou')).toBe(false);
+  });
+});
+
+describe('summarize — ダブルリーチオフ時はリーチとして数える（bug-16・scoring-rules §1.1）', () => {
+  // 123456m 789p 23s 55s（4s ロン・両面）。平和形。子のロン、場風=東・自風=南。
+  // 符は平和ロン＝30符（scoring-rules §2 符の特例）。点数は子ロン a×4、a=符×2^(2+翻)（§3）。
+  const make = () => {
+    const t = mk();
+    return hand(
+      [t.m(1), t.m(2), t.m(3), t.m(4), t.m(5), t.m(6), t.p(7), t.p(8), t.p(9), t.s(2), t.s(3), t.s(5), t.s(5)],
+      t.s(4),
+    );
+  };
+  const dbl = (over: Parameters<typeof ctx>[0] = {}) => ctx({ seatWind: 'south', win: 'ron', doubleRiichi: true, ...over });
+  const run = (enabledYaku: RuleSettings['enabledYaku'], win = dbl(), table = tbl()) =>
+    summarize(make(), table, win, rules({ enabledYaku }));
+
+  it('ダブルリーチオン：ダブルリーチだけが付く（ダブルリーチ2＋平和1＝3翻30符 子ロン 30×2^5×4=3840→3900）', () => {
+    const s = run({});
+    expect([...s.yaku].sort()).toEqual(['double-riichi', 'pinfu']);
+    expect(s.han).toBe(3);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(3900);
+  });
+
+  it('ダブルリーチオフ：リーチが付く（リーチ1＋平和1＝2翻30符 子ロン 30×2^4×4=1920→2000）', () => {
+    const s = run({ 'double-riichi': false });
+    expect([...s.yaku].sort()).toEqual(['pinfu', 'riichi']);
+    expect(s.han).toBe(2);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(2000);
+  });
+
+  it('リーチはオフ・ダブルリーチだけオン：ダブルリーチだけが付く（3翻30符 3900）', () => {
+    const s = run({ riichi: false });
+    expect([...s.yaku].sort()).toEqual(['double-riichi', 'pinfu']);
+    expect(s.han).toBe(3);
+    expect(s.points).toBe(3900);
+  });
+
+  it('ダブルリーチ・リーチともオフ：どちらも付かない（平和1翻30符 子ロン 30×2^3×4=960→1000）', () => {
+    const s = run({ 'double-riichi': false, riichi: false });
+    expect(s.yaku).toEqual(['pinfu']);
+    expect(s.han).toBe(1);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(1000);
+  });
+
+  // 一発・裏ドラ・リーチ棒はリーチ状態（riichiActive）で決まり、役がリーチに格下げされても変わらない。
+  // 裏ドラ表示牌 3m → 裏ドラ 4m（手に1枚）＝1翻（scoring-rules §1.4）。
+  const ura = () => tbl({ uraDoraIndicators: [suited('man', 3)] });
+
+  it('ダブルリーチオン＋一発＋裏ドラ1：2＋一発1＋平和1＋裏1＝5翻・満貫 子ロン8000', () => {
+    const s = run({}, dbl({ ippatsu: true }), ura());
+    expect([...s.yaku].sort()).toEqual(['double-riichi', 'ippatsu', 'pinfu']);
+    expect(s.doraHan).toBe(1);
+    expect(s.han).toBe(5);
+    expect(s.points).toBe(8000);
+  });
+
+  it('ダブルリーチオフ＋一発＋裏ドラ1：一発・裏ドラはそのまま（リーチ1＋一発1＋平和1＋裏1＝4翻30符 子ロン 30×2^6×4=7680→7700）', () => {
+    const s = run({ 'double-riichi': false }, dbl({ ippatsu: true }), ura());
+    expect([...s.yaku].sort()).toEqual(['ippatsu', 'pinfu', 'riichi']);
+    expect(s.doraHan).toBe(1);
+    expect(s.han).toBe(4);
+    expect(s.fu).toBe(30);
+    expect(s.points).toBe(7700);
+  });
+
+  it('リーチ棒の判定（riichiActive）はダブルリーチの手で立ったまま（役のオン/オフを見ない）', () => {
+    expect(riichiActive(dbl())).toBe(true);
+  });
+
+  it('ダブルリーチオフ：score() の結果もリーチで数える（2翻30符 子ロン 30×2^4×4=1920→2000、内訳はリーチ1翻）', () => {
+    const res = score(make(), tbl(), dbl(), rules({ enabledYaku: { 'double-riichi': false } }));
+    expect(res.totalHan).toBe(2);
+    expect(res.totalFu).toBe(30);
+    expect(res.rank).toBe('normal');
+    expect(res.payments).toEqual({ ron: 2000, total: 2000 });
+    expect(res.scoreText).toBe('子ロン 2000点');
+    expect(res.items.find((i) => i.id === 'yaku-riichi')?.value).toBe(1);
+    expect(res.items.some((i) => i.id === 'yaku-double-riichi')).toBe(false);
   });
 });

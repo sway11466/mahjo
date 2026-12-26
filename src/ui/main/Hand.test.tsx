@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { Hand as HandModel } from '../../types/index.ts';
 import { Hand } from './Hand.tsx';
-import { suited } from '../../engine/tiles.ts';
+import { suited, tileName } from '../../engine/tiles.ts';
 
 function makeHand(over: Partial<HandModel> = {}): HandModel {
   return {
@@ -74,5 +74,36 @@ describe('Hand', () => {
     expect(container.querySelectorAll('.hand__tile--called')).toHaveLength(3);
     // 刻子の副露は「ポン」と添える
     expect(screen.getByText('ポン')).toBeInTheDocument();
+  });
+
+  it('ハイライトの指定で、指定した牌・あがり牌・「ロン」のラベルにだけ光るクラスが付く', () => {
+    // 解説の各ステップの highlightTargets を、対応する要素に付ける（testing.md §4・screens.md §3）。
+    const m1 = suited('man', 1);
+    const m2 = suited('man', 2);
+    const m3 = suited('man', 3);
+    const hand = makeHand({ concealed: [m1, m2], winningTile: m3 });
+    const tile = (t: typeof m1) => screen.getByRole('img', { name: tileName(t) });
+
+    const { container, rerender } = render(<Hand hand={hand} win="ron" />);
+    // 指定が無ければどこも光らない
+    expect(container.querySelectorAll('.tile--lit')).toHaveLength(0);
+    expect(screen.getByText('ロン')).not.toHaveClass('hand__win-label--lit');
+
+    rerender(
+      <Hand
+        hand={hand}
+        win="ron"
+        highlights={[{ kind: 'tile', tileId: m1.id }, { kind: 'winningTile' }, { kind: 'menzenRon' }]}
+      />,
+    );
+    expect(tile(m1)).toHaveClass('tile--lit'); // 指定した牌
+    expect(tile(m2)).not.toHaveClass('tile--lit'); // 指定していない牌
+    expect(tile(m3)).toHaveClass('tile--lit'); // あがり牌
+    expect(screen.getByText('ロン')).toHaveClass('hand__win-label--lit');
+
+    // ツモの指定は「ロン」のラベルを光らせない（あがり方が違う）
+    rerender(<Hand hand={hand} win="ron" highlights={[{ kind: 'tsumo' }]} />);
+    expect(container.querySelectorAll('.tile--lit')).toHaveLength(0);
+    expect(screen.getByText('ロン')).not.toHaveClass('hand__win-label--lit');
   });
 });

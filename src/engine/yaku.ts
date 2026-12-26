@@ -18,7 +18,8 @@ import { isMenzen, isCompletedByRon } from './hand.ts';
  * scoring-rules.md §1 が翻・成立条件の正。純粋関数（乱数・DOMなし）。
  *
  * - 門前/副露で喰い下がり・門前限定を切り替える（翻は yaku-table が持つ）。
- * - 排他：double-riichi 成立時 riichi を出さない／ryanpeikou 成立時 iipeikou を出さない／
+ * - 排他：double-riichi が残れば riichi を出さない／ryanpeikou が残れば iipeikou を出さない
+ *   （検出は両方積み、finalize が畳む）／
  *   上位役満（十三面・四暗刻単騎・純正九蓮・大四喜）は下位の代わりに出す。
  * - 仕上げの順は enabledYaku 除外 → 上位役の置換 → 役満抑制（finalize）。オフ除外を先に
  *   行うことで、オフの上位役が下位役・通常役を消して手全体が役なしになるのを防ぐ。
@@ -38,7 +39,9 @@ export function detectYaku(
   const out: YakuId[] = [];
 
   // ── 状況役（WinContext 由来。全形に共通） ──
-  if (win.doubleRiichi) out.push('double-riichi');
+  // ダブルリーチの手ではリーチも積む：ダブルリーチがオフのときリーチへ格下げできるように
+  // （scoring-rules §1.1。両方オンなら finalize の置換がリーチを畳む）。
+  if (win.doubleRiichi) out.push('double-riichi', 'riichi');
   else if (win.riichi) out.push('riichi');
   if (win.ippatsu) out.push('ippatsu');
   if (menzen && win.win === 'tsumo') out.push('menzen-tsumo');
@@ -128,9 +131,11 @@ function detectStandard(
   }
 
   // 一盃口 / 二盃口（門前）。形の出所は findPeikou（ハイライトと共有）。
+  // 二盃口の形では一盃口も積む：二盃口がオフのとき一盃口へ格下げできるように（scoring-rules §1.1。
+  // 両方オンなら finalize の置換が一盃口を畳む）。
   if (menzen) {
     const peikou = findPeikou(shuntsu).length;
-    if (peikou >= 2) out.push('ryanpeikou');
+    if (peikou >= 2) out.push('ryanpeikou', 'iipeikou');
     else if (peikou === 1) out.push('iipeikou');
   }
 
@@ -231,6 +236,7 @@ function finalize(detected: YakuId[], rules: RuleSettings): YakuId[] {
   ids = ids.filter((id) => rules.enabledYaku[id] !== false);
 
   // 上位役で下位を置換（オフで上位が消えていれば下位が生きる＝格下げ）
+  if (ids.includes('double-riichi')) ids = ids.filter((id) => id !== 'riichi');
   if (ids.includes('ryanpeikou')) ids = ids.filter((id) => id !== 'iipeikou');
   if (ids.includes('kokushi-13')) ids = ids.filter((id) => id !== 'kokushi');
   if (ids.includes('suuankou-tanki')) ids = ids.filter((id) => id !== 'suuankou');

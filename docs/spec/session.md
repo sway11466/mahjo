@@ -10,7 +10,7 @@
 
 - ui を描画専任にするための提示層。リアクション選択・ヒント組み立て・進行判定といった「何を見せるか」のロジックを session（純TS）に集約し、ui は view-state を描く。
 - 遊び方のモードはセッション単位（当面はクイズ）。学ぶ対象は StudyMode（役 or 点数）。回答値は 役モード＝翻、点数モード＝翻/符/点数（[screens.md](../design/screens.md) §3）。
-- プレッシャーをかけない（[product-concept.md](../product-concept.md) §3）。やり直し強制・減点・競争要素を持たない。
+- プレッシャーをかけない（[product-concept.md](../product-concept.md) §3。適用は §6）。
 
 ## 2. 構成（クイズ session）
 
@@ -45,7 +45,7 @@ session は1ターンごとに、ui が描くために必要な情報を抽象�
 | 4択 | 選択肢の値（翻 等）・選択済み/正誤の開示状態 | ボタン描画・操作 |
 | キャラ | 抽象キャラ（characterId＋expression＋line）。場面→表情は `Character.reactions`、セリフは persona プールから rng で選ぶ | 表情→アバター画像の解決・描画、立ち絵、効果音/BGM |
 | ヒント | 段階ヒント（`HintProvider`＋`HintRenderer` で現在キャラの文言まで差し込んだ表示用の段。開いた段数も） | 文字描画・段送り |
-| 解説 | 成立役／採点の項目を1つずつ案内するウォークスルー：現在ステップのキャラ説明文（`character-<id>-script.md` §3 解説 script・回答後なので役名OK）＋そのステップの `highlightTargets`。進行（何番目／全何ステップ）と「解説を見る／次の設問へ」の分岐も | キャラ説明の描画・該当要素のハイライト演出・段送り |
+| 解説 | 成立役／採点の項目を1つずつ案内するウォークスルーのステップの並び（`buildExplainSteps`）：ステップごとのキャラ説明文（`character-<id>-script.md` §3 解説 script・回答後なので役名OK）＋そのステップの `highlightTargets` | 進行（いま何番目か）の保持・「解説を見る／次の設問へ」の分岐・キャラ説明の描画・該当要素のハイライト演出・段送り |
 | 進捗 | 現在の局（n/8）・正解数・状態（あいさつ/出題中/終了） | 進捗表示・結果画面 |
 
 キャラは抽象（characterId＋expression＋line）で持ち、表情→画像の解決は ui（characters のアセット参照）。これにより ui は「判断しない、描くだけ」を保つ。

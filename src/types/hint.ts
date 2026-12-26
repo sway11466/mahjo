@@ -4,8 +4,8 @@ import type { WinContext } from './win-context.ts';
 import type { ScoreResult } from './score.ts';
 
 /**
- * 着目ポイント識別子（hint-base / script 共通のキー）。エンジン語彙に対応：
- * 役 = YakuId（'sanshoku-doujun' 等）、符 = 'fu:*'、ドラ = 'dora'、汎用 = 'generic'。
+ * 着目ポイント識別子（hint-base / script 共通のキー）。
+ * キーの付け方は hint-base.md 冒頭（正本のコードは src/hints/keys.ts）。
  */
 export type HintKey = string;
 

@@ -1,5 +1,7 @@
 import { characters, defaultCharacterId, getCharacter } from './index.ts';
-import { HINT_KEYS, HINT_KEY_SET } from '../hints/keys.ts';
+import { HINT_KEYS, HINT_KEY_SET, YAKU_KEYS, DORA_KEYS } from '../hints/keys.ts';
+import { YAKU_TABLE } from '../engine/yaku-table.ts';
+import type { Yaku } from '../types/index.ts';
 
 describe('characters registry', () => {
   it('contains the default character', () => {
@@ -75,6 +77,29 @@ describe.each(byId)('%s hint script — hint-base 突き合わせ', (_id, c) => 
       for (const text of steps) {
         expect(text.trim().length, `blank step in: ${key}`).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it('役のヒント（yaku:<id>）は、その役の役名・読みを含まない（hints.md §3・§5）', () => {
+    // 答え（役名）はヒントで言わない。役名は yaku-table の name／reading（空白の有無は問わない）。
+    for (const y of Object.values(YAKU_TABLE) as Yaku[]) {
+      const steps = c.script[`yaku:${y.id}`];
+      if (!steps) continue; // 役満はヒントキー対象外（keys.ts）
+      const names = [y.name, y.reading].filter((n): n is string => !!n).map((n) => n.replace(/\s/g, ''));
+      for (const text of steps) {
+        const flat = text.replace(/\s/g, '');
+        for (const n of names) expect(flat, `yaku:${y.id}: ${text}`).not.toContain(n);
+      }
+    }
+  });
+});
+
+describe.each(byId)('%s explain script — 解説のセリフ', (_id, c) => {
+  it('解説のセリフは、通常役のキーとドラのキーを全キャラが持つ', () => {
+    // 解説は hint-base の役/ドラ キーを網羅する（character-guide §2「セリフ」）。抜けたキーの段は
+    // 解説ウォークスルーで黙って飛ばされる（buildExplainSteps）ので、ここで書き漏れを検出する。
+    for (const k of [...YAKU_KEYS, ...DORA_KEYS]) {
+      expect(c.explain[k]?.trim().length ?? 0, `missing explain key: ${k}`).toBeGreaterThan(0);
     }
   });
 });
