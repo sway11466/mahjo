@@ -173,7 +173,7 @@ export type YakuId =
 // name=漢字表記（正式名）、reading=カナ読み（初心者向けふりがな）。両者は別の事実なので分けて持つ
 //   （name に「七対子（チートイツ）」と焼き込まない）。表示文字列は純関数ヘルパが name と reading から
 //    「七対子（チートイツ）」等を組み立てる（reading 省略 or name と同一なら括弧を付けない＝リーチ等）。
-//    engine が ScoreItem.label / QuizChoice.value を作る際に使う。読みの値の正は scoring-rules.md §1 役テーブルの「読み」列。
+//    ヘルパは engine の yakuDisplayName。engine（ScoreItem.label）と ui（役一覧・設定）が使う。読みの値の正は scoring-rules.md §1 役テーブルの「読み」列。
 export type Yaku =
   | { id: YakuId; name: string; reading?: string; yakuman: false;
       hanClosed: number; hanOpen: number | null } // 通常役。hanOpen=null は門前のみ（副露で不成立）
@@ -253,8 +253,8 @@ export type HighlightTarget =
 ヒントは二層で組み立てる（[hints.md](../spec/hints.md) §1,2,4）。第1層 `HintProvider` がキャラ非依存の骨組み（どの着目ポイントを・どの具体度で）を選び、第2層 `HintRenderer` が現在キャラの script から文言を差し込んで表示用の `HintStep` を作る。文言は生成せず authored セリフを引くだけ。キャラ依存は第2層に閉じる。ヒントは牌を指し示さない（答えを与えない）。ピンポイントのハイライトは回答後の解説側（§10・screens.md §3）。
 
 ```ts
-// 着目ポイント識別子（hint-base / script 共通のキー）。エンジン語彙に対応：
-//   役 = YakuId（'sanshoku-doujun' 等）、符 = 'fu:*'、ドラ = 'dora'、汎用 = 'generic'。
+// 着目ポイント識別子（hint-base / script 共通のキー）。
+// キーの付け方は hint-base.md 冒頭（正本のコードは src/hints/keys.ts）。
 export type HintKey = string;
 
 // 第1層の出力＝段の骨組み（キャラ非依存・テスト対象）。文言は持たず、
@@ -468,7 +468,7 @@ export interface Progress {
   // 任意フィールド＝既存データと共存し、欠落は防御的読込が補完する（storage.md §5・マイグレ不要）。
   byTarget?: Partial<Record<QuizTarget, SkillStat>>; // 何が弱いか（翻/点数の定着度＝率の真実）
   // 誤り方は byMistake（MistakeKind のカウント）でなく、間違い履歴＝失敗した出題の生データを貯める
-  // （下の MissRecord。解釈でなく事実を保存し、分類は表示時に都度行う）。
+  // （下の MissRecord）。
 }
 
 // 成績はキャラごとに別管理（characterId → 成績）。キャラを切り替えると、そのキャラの

@@ -72,7 +72,7 @@ export function getYaku(id: YakuId): Yaku | undefined {
 /**
  * 役名の表示文字列を組み立てる純関数。初心者向けに読みを括弧で添える（`七対子（チートイツ）`）。
  * reading が無い／name と同じ（リーチ等カナ役）のときは括弧を付けず name のみ返す。
- * engine が ScoreItem.label / QuizChoice.value を作る際に使う（data-model.md §8）。
+ * engine が ScoreItem.label を作る際に使う（data-model.md §8）。
  */
 export function yakuDisplayName(yaku: Yaku): string {
   if (!yaku.reading || yaku.reading === yaku.name) return yaku.name;

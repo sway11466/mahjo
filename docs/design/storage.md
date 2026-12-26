@@ -74,7 +74,7 @@ interface StoredEnvelope<T> {
 バックエンド（`Storage` 実体）を注入可能にし、既定で `globalThis.localStorage` を使う。これは rng 注入（[testing.md](../dev/testing.md) §7）と同じ思想で、storage を DOM 非依存の Small テストで回すための seam。
 
 ```ts
-// src/storage/ のイメージ（細部は実装時に詰める）
+// src/storage/index.ts
 type StorageBackend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 // backend を省くと globalThis.localStorage。触っただけで投げるときは、何も保存しない保存先に替える（§5）
@@ -83,6 +83,7 @@ export function createStorage(backend?: StorageBackend) {
     loadRules(): RuleSettings; saveRules(r: RuleSettings): void;
     loadAppSettings(): AppSettings; saveAppSettings(s: AppSettings): void;
     loadProgress(): ProgressByCharacter; saveProgress(p: ProgressByCharacter): void;
+    loadMisses(): MissHistory; saveMisses(m: MissHistory): void;
   };
 }
 ```

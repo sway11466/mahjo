@@ -10,7 +10,7 @@
 
 - ui を描画専任にするための提示層。リアクション選択・ヒント組み立て・進行判定といった「何を見せるか」のロジックを session（純TS）に集約し、ui は view-state を描く。
 - 遊び方のモードはセッション単位（当面はクイズ）。学ぶ対象は StudyMode（役 or 点数）。回答値は 役モード＝翻、点数モード＝翻/符/点数（[screens.md](../design/screens.md) §3）。
-- プレッシャーをかけない（[product-concept.md](../product-concept.md) §3）。やり直し強制・減点・競争要素を持たない。
+- プレッシャーをかけない（[product-concept.md](../product-concept.md) §3。適用は §6）。
 
 ## 2. 構成（クイズ session）
 
